@@ -1,0 +1,23 @@
+{
+  "name": "iunlock-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iUnlock Service — Official iUnlockTeam IMEI & Device Status Client",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
+    "build": "node scripts/build-appstore.js",
+    "cap:sync": "npm run build && cap sync ios",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.6.10",
+    "@capacitor/ios": "^7.6.10"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.10"
+  }
+}
