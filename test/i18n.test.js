@@ -97,3 +97,35 @@ test("Menu renames and language switchers exist in index.html and sw.js caches i
   assert.match(html, /id="setLangList"/);
   assert.match(sw, /\/js\/i18n\.js/);
 });
+
+test("localizeServerMessage translates all Vietnamese backend errors to English cleanly", () => {
+  assert.equal(
+    I18n.localizeServerMessage("Tên đăng nhập hoặc mật khẩu không đúng.", "en"),
+    "Invalid username or password."
+  );
+  assert.equal(
+    I18n.localizeServerMessage("Tài khoản của bạn đã bị khóa.", "en"),
+    "Your account has been suspended."
+  );
+  assert.equal(
+    I18n.localizeServerMessage(
+      "Mã OTP xác thực đã được gửi đến email demo@example.com. Vui lòng kiểm tra hộp thư (hoặc mục Spam).",
+      "en"
+    ),
+    "Verification OTP sent to demo@example.com. Please check your inbox (or Spam folder)."
+  );
+  assert.equal(
+    I18n.localizeServerMessage("Đặt lệnh thành công! Mã đơn: #9821", "en"),
+    "Order placed successfully! Order #9821"
+  );
+  assert.equal(
+    I18n.localizeServerMessage("Lỗi xác thực Face ID: timeout", "en"),
+    "Face ID verification error: timeout"
+  );
+  assert.equal(
+    I18n.localizeServerMessage("OTP token expired or invalid", "vi"),
+    "Mã OTP đã hết hạn hoặc không hợp lệ."
+  );
+  assert.equal(I18n.localizeDeliveryTime("Nhanh / Auto", "en"), "Instant / Auto");
+  assert.equal(I18n.localizeDeliveryTime("1-5 Phút", "en"), "1-5 min");
+});

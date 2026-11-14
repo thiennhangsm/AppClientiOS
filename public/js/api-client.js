@@ -1217,6 +1217,23 @@
     });
   }
 
+  async function requestAccountDeletion(serverBase, { token, password, username, confirm } = {}) {
+    if (shouldUseLocalProxy()) {
+      return postLocalProxy("/api/account/delete", { serverBase, token, password, username, confirm: confirm !== false });
+    }
+    const base = normalizeBase(serverBase);
+    return requestJson(`${base}/api/desktop/account/delete`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: {
+        password: String(password || ""),
+        current_password: String(password || ""),
+        username: String(username || ""),
+        confirm: confirm !== false,
+      },
+    });
+  }
+
   return {
     PRODUCTION_BASE,
     normalizeBase,
@@ -1244,5 +1261,6 @@
     biometricRegister,
     biometricVerify,
     biometricRevoke,
+    requestAccountDeletion,
   };
 });

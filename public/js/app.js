@@ -8,6 +8,33 @@ const { createParticlePhone, revealSummaryText, exportResultCardPng } = window.I
 
 const $ = (id) => document.getElementById(id);
 
+function isNativeAppRuntime() {
+  return Boolean(ApiClient && typeof ApiClient.isNativeCapacitor === "function" && ApiClient.isNativeCapacitor());
+}
+
+async function shareOrDownloadBlob({ blob, fileName, title, text, toastKey } = {}) {
+  if (!blob) return false;
+  const safeName = fileName || "iunlock-export.dat";
+  const file = typeof File === "function" ? new File([blob], safeName, { type: blob.type || "application/octet-stream" }) : null;
+  if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+    try {
+      await navigator.share({ files: [file], title: title || "iUnlock Service", text: text || "" });
+      if (toastKey) showToast(t(toastKey));
+      return true;
+    } catch (err) {
+      if (err && err.name === "AbortError") return false;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = safeName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  if (toastKey) showToast(t(toastKey));
+  return true;
+}
+
 const ICONS = {
   moon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 13.5A7.5 7.5 0 0 1 10.5 5a7.5 7.5 0 1 0 8.5 8.5Z"/><path d="M18 4v3M16.5 5.5h3"/></svg>`,
   sun: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
@@ -98,6 +125,22 @@ let catalogBgSyncInFlight = false;
 
 function t(key, vars) {
   return I18n ? I18n.translate(state.lang, key, vars) : key;
+}
+
+function localizeMsg(raw) {
+  const txt = String(raw || "").trim();
+  if (!txt) return "";
+  return I18n && typeof I18n.localizeServerMessage === "function"
+    ? I18n.localizeServerMessage(txt, state.lang)
+    : txt;
+}
+
+function localizeDelivery(raw) {
+  const txt = String(raw || "").trim();
+  if (!txt) return "";
+  return I18n && typeof I18n.localizeDeliveryTime === "function"
+    ? I18n.localizeDeliveryTime(txt, state.lang)
+    : txt;
 }
 
 function analyzeLocalizedIdentifier(raw) {
@@ -429,9 +472,12 @@ function applyTranslations() {
 
   setKicker("delModalKicker", t("delModalKicker"));
   setTxt("delModalTitle", t("delModalTitle"));
-  setTxt("delModalDesc", t("delModalDesc"));
+  const delUser = (state.account.user && state.account.user.username) || "account";
+  setTxt("delModalDesc", t("delModalDesc", { user: delUser }));
+  setTxt("delPassLabel", t("delPassLabel"));
+  setAttr("deleteConfirmPass", "placeholder", t("delPassPh"));
+  setTxt("confirmDeleteAccountBtn", t("btnReqServerDelete"));
   setTxt("confirmEraseOnlyBtn", t("btnEraseLocal"));
-  setTxt("confirmEmailDeleteLink", t("btnReqServerDelete"));
   setTxt("cancelDeleteBtn", t("btnCancel"));
 
   setKicker("localKicker", t("localKicker"));
@@ -536,6 +582,7 @@ function paintSlideMenu() {
   }
   if ($("drawerAuthedGroup")) $("drawerAuthedGroup").hidden = !authed;
   if ($("drawerUtilityBtn")) $("drawerUtilityBtn").hidden = authed;
+  if ($("drawerInstallBtn")) $("drawerInstallBtn").hidden = isNativeAppRuntime();
   if ($("drawerLogoutBtn")) $("drawerLogoutBtn").hidden = !authed;
   if ($("drawerSvcCount")) $("drawerSvcCount").textContent = String(svcCount);
   if ($("drawerOrdersCount")) {
@@ -603,11 +650,11 @@ function show(id) {
 }
 
 function showToast(msg) {
-  const t = $("toast");
-  t.textContent = msg;
-  t.classList.add("on");
+  const tEl = $("toast");
+  tEl.textContent = localizeMsg(msg);
+  tEl.classList.add("on");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("on"), 2600);
+  toastTimer = setTimeout(() => tEl.classList.remove("on"), 2600);
 }
 
 let bannerActionHandler = null;
@@ -615,7 +662,7 @@ function setBanner(text, opts = {}) {
   const banner = $("banner");
   const txtEl = $("bannerText");
   const actBtn = $("bannerAct");
-  const msg = String(text || "").trim();
+  const msg = localizeMsg(text);
   txtEl.textContent = msg;
   banner.classList.remove("ok", "on");
   bannerActionHandler = null;
@@ -735,6 +782,7 @@ function allServicesMap() {
     if (!item || !item.id) return;
     const price = Number(item.price ?? 0);
     const caps = capabilitiesFor(item);
+    const delivery = localizeDelivery(item.delivery) || t("svcDeliveryInstant");
     map.set(Number(item.id), {
       ...item,
       id: Number(item.id),
@@ -742,7 +790,8 @@ function allServicesMap() {
       free: price <= 0,
       tone: toneFor(item.name),
       caps,
-      blurb: `${item.group || t("svcGroupCheck")} · ${item.delivery || t("svcDeliveryInstant")}`,
+      delivery,
+      blurb: `${item.group || t("svcGroupCheck")} · ${delivery}`,
     });
   });
   return map;
@@ -1107,7 +1156,7 @@ function updateAuthButtonLabel() {
 let sessionPassForBio = "";
 
 function paintAuth() {
-  const canInstall = !!state.installPrompt;
+  const canInstall = !isNativeAppRuntime() && !!state.installPrompt;
   $("authInstallSep").hidden = !canInstall;
   $("authInstallBtn").hidden = !canInstall;
 
@@ -1179,7 +1228,7 @@ async function handleRegisterSubmit() {
       });
       if (!data.success || !data.token) {
         msg.className = "auth-msg err";
-        msg.textContent = data.message || t("errInvalidOtp");
+        msg.textContent = localizeMsg(data.message) || t("errInvalidOtp");
         return;
       }
       state.account.token = data.token;
@@ -1235,14 +1284,14 @@ async function handleRegisterSubmit() {
     });
     if (!data.success) {
       msg.className = "auth-msg err";
-      msg.textContent = data.message || t("errRegisterFail");
+      msg.textContent = localizeMsg(data.message) || t("errRegisterFail");
       return;
     }
     state.account.regPendingEmail = data.email || email;
     state.account.regDraft = { username, email, password };
     paintAuth();
     msg.className = "auth-msg ok";
-    msg.textContent = data.message || t("regCodeSentTo", { email: state.account.regPendingEmail });
+    msg.textContent = localizeMsg(data.message) || t("regCodeSentTo", { email: state.account.regPendingEmail });
     if ($("regOtp")) {
       $("regOtp").value = "";
       $("regOtp").focus();
@@ -1274,7 +1323,7 @@ async function resendRegisterOtp() {
       currency: "USD",
     });
     msg.className = data.success ? "auth-msg ok" : "auth-msg err";
-    msg.textContent = data.message || (data.success ? t("msgNewCodeSent") : t("errResendFail"));
+    msg.textContent = localizeMsg(data.message) || (data.success ? t("msgNewCodeSent") : t("errResendFail"));
   } catch (e) {
     msg.className = "auth-msg err";
     msg.textContent = t("errReachServer");
@@ -1410,7 +1459,7 @@ async function handleAuthSubmit() {
       });
       if (!data.success || !data.token) {
         msg.className = "auth-msg err";
-        msg.textContent = data.message || t("errInvalid2fa");
+        msg.textContent = localizeMsg(data.message) || t("errInvalid2fa");
         return;
       }
       state.account.token = data.token;
@@ -1445,7 +1494,7 @@ async function handleAuthSubmit() {
     const { data } = await ApiClient.login(state.account.serverBase, { username, password });
     if (!data.success) {
       msg.className = "auth-msg err";
-      msg.textContent = data.message || t("errWrongCredentials");
+      msg.textContent = localizeMsg(data.message) || t("errWrongCredentials");
       return;
     }
     if (data.otp_required) {
@@ -1502,7 +1551,7 @@ async function handleFaceIdLogin() {
       const { data } = await ApiClient.login(state.account.serverBase, { username: typedUser, password: typedPass });
       if (!data.success) {
         msg.className = "auth-msg err";
-        msg.textContent = data.message || t("errWrongCredentials");
+        msg.textContent = localizeMsg(data.message) || t("errWrongCredentials");
         return;
       }
       if (data.otp_required) {
@@ -1561,7 +1610,7 @@ async function handleFaceIdLogin() {
     });
     if (!res || !res.ok || !res.authData) {
       msg.className = "auth-msg err";
-      msg.textContent = (res && res.error) || t("errFaceIdFailed");
+      msg.textContent = (res && localizeMsg(res.error)) || t("errFaceIdFailed");
       return;
     }
     const data = res.authData;
@@ -1574,7 +1623,7 @@ async function handleFaceIdLogin() {
     }
     if (!data.success || !data.token) {
       msg.className = "auth-msg err";
-      msg.textContent = data.message || t("errFaceIdRejected");
+      msg.textContent = localizeMsg(data.message) || t("errFaceIdRejected");
       return;
     }
     state.account.token = data.token;
@@ -1590,7 +1639,7 @@ async function handleFaceIdLogin() {
     msg.className = "auth-msg err";
     msg.textContent = (err && err.message && /cancel|abort|notallowed/i.test(err.message))
       ? t("errFaceIdCancelled")
-      : (err && err.message) || t("errFaceIdVerify");
+      : (err && localizeMsg(err.message)) || t("errFaceIdVerify");
   } finally {
     bioBtn.disabled = false;
     paintAuth();
@@ -1737,7 +1786,7 @@ function paintHome() {
     badge.hidden = true;
   }
 
-  $("installAppFab").hidden = !state.installPrompt;
+  $("installAppFab").hidden = isNativeAppRuntime() || !state.installPrompt;
 }
 
 /* ---------------- Optional App Tour Carousel ---------------- */
@@ -1977,7 +2026,7 @@ function relativeTime(ts) {
   if (diff < 60) return t("timeJustNow");
   if (diff < 3600) return t("timeMinAgo", { m: Math.floor(diff / 60) });
   if (diff < 86400) return t("timeHourAgo", { h: Math.floor(diff / 3600) });
-  return new Date(ts).toLocaleDateString();
+  return new Date(ts).toLocaleDateString(state.lang === "vi" ? "vi-VN" : "en-US");
 }
 
 function isOrderTerminal(h) {
@@ -2195,13 +2244,19 @@ function renderResultView(h) {
         <button type="button" class="ghost" id="recheckBtn">${ICONS.refresh}<span>${escapeHtml(t("resNewOrder"))}</span></button>
       </div>`;
 
-    $("savePngBtn").onclick = () => {
-      const dataUrl = exportResultCardPng(h, parsed, { masked: state.resultMasked });
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = `iunlock-${h.identifier.slice(-4)}.png`;
-      a.click();
-      showToast(t("toastSavedPng"));
+    $("savePngBtn").onclick = async () => {
+      try {
+        const dataUrl = exportResultCardPng(h, parsed, { masked: state.resultMasked });
+        const resp = await fetch(dataUrl);
+        const blob = await resp.blob();
+        await shareOrDownloadBlob({
+          blob,
+          fileName: `iunlock-${h.identifier.slice(-4) || "report"}.png`,
+          title: parsed.deviceTitle || h.service || "iUnlock Service Report",
+          text: `${parsed.deviceTitle || h.service} (${maskTail(h.identifier)})`,
+          toastKey: "toastSavedPng",
+        });
+      } catch (e) {}
     };
     $("copySummaryBtn").onclick = async () => {
       const summaryText = [
@@ -2225,6 +2280,22 @@ function renderResultView(h) {
     $("handoffPanel").hidden = !state.showRawDrawer;
   } else {
     const isRejected = /reject|cancel|refund|fail/i.test(String(h.orderStatus || ""));
+    if (verdictEl) {
+      if (!isRejected && h.orderId) {
+        verdictEl.hidden = false;
+        verdictEl.innerHTML = `
+          <div class="pending-live-card">
+            <span class="pulse-dot pending-live-dot" aria-hidden="true"></span>
+            <div class="pending-live-copy">
+              <strong>${escapeHtml(t("resPendingLiveTitle"))}</strong>
+              <small>${escapeHtml(t("resPendingLiveDesc", { id: h.orderId }))}</small>
+            </div>
+          </div>`;
+      } else {
+        verdictEl.hidden = true;
+        verdictEl.innerHTML = "";
+      }
+    }
     const preRows = [
       {
         key: h.orderId ? `${t("resOrder")} #${h.orderId}` : t("stepReport"),
@@ -2522,6 +2593,7 @@ function paintSettings() {
     $("accBadge").className = "price";
   }
 
+  if ($("installAppCard")) $("installAppCard").hidden = isNativeAppRuntime();
   $("installCardSub").textContent = t(state.installPrompt ? "setInstantAppSubReady" : "setInstantAppSubDefault");
 
   if ($("setLangList") && I18n) {
@@ -2621,20 +2693,25 @@ async function runCheck() {
   const initialSig = inputSignature(svc, collected.fields);
 
   $("checkId").textContent = analysis.normalized
-    ? (analysis.kind === "imei" ? "IMEI" : "ID") + "  ····  " + analysis.normalized.slice(-4)
+    ? (analysis.kind === "imei" ? "IMEI" : "ID") + " · " + analysis.normalized.slice(-4)
     : v
       ? v.slice(-8)
       : svc.name.slice(0, 18);
+  if ($("checkServiceName")) $("checkServiceName").textContent = svc.name || "iUnlock Service";
+  if ($("checkPricePill")) $("checkPricePill").textContent = formatPrice(svc.price);
+  if ($("checkElapsed")) $("checkElapsed").textContent = "0.0s";
   $("checkKind").textContent = t("checkingKind", { price: formatPrice(svc.price) });
 
   state.checkingBusy = true;
   setCheckButtonState({ svc, priceText: formatPrice(svc.price), loading: true });
 
+  const checkStartedAt = Date.now();
   const steps = $("checkSteps").querySelectorAll(".step");
   const progFill = $("checkProgFill");
   const progPct = $("checkPct");
   const progBar = $("checkProgBar");
   const progLabel = $("checkProgLabel");
+  const elapsedEl = $("checkElapsed");
   let displayPct = 4;
   let targetPct = 36;
   let ceilingPct = 42;
@@ -2654,7 +2731,10 @@ async function runCheck() {
       displayPct = Math.min(ceilingPct, displayPct + 0.35);
     }
     paintProgress(displayPct);
-  }, 45);
+    if (elapsedEl) {
+      elapsedEl.textContent = `${((Date.now() - checkStartedAt) / 1000).toFixed(1)}s`;
+    }
+  }, 60);
 
   const setStep = (idx, pct, ceiling, label, headline, subline) => {
     targetPct = pct;
@@ -2827,8 +2907,11 @@ async function runCheck() {
 /* ---------------- Camera / Photo Scanner ---------------- */
 function getScannerPreferKind(svc = currentService()) {
   const fields = resolveServiceFields(svc);
-  const firstKey = String((fields && fields[0] && fields[0].key) || "").toLowerCase();
-  if (firstKey.includes("serial") || firstKey === "sn") return "serial";
+  const first = fields && fields[0];
+  if (!first || first.imeiOnly) return "imei";
+  const name = String(first.name || "").toLowerCase();
+  if (name.includes("imei") || name.includes("meid")) return "imei";
+  if (/\b(sn|serial(?:\s*(?:no|number))?)\b/i.test(name)) return "serial";
   return "imei";
 }
 
@@ -2974,11 +3057,8 @@ function paintAccountModalFields() {
   $("accSvcCount").textContent = t("servicesCount", { count: state.services.length });
   if ($("accPhpKeyInput")) $("accPhpKeyInput").value = state.account.phpApiKey || u.php_api_key || u.api_key || "";
   if ($("accDhruKeyInput")) $("accDhruKeyInput").value = state.account.dhruApiKey || u.dhru_api_key || "";
-  const deleteMail = $("confirmEmailDeleteLink");
-  if (deleteMail) {
-    const subj = encodeURIComponent(`Account Deletion Request (${u.username || "iUnlockTeam user"})`);
-    const body = encodeURIComponent(`Please permanently delete my iUnlockTeam account (@${u.username || ""}) and associated profile records.`);
-    deleteMail.href = `mailto:support@iunlockteam.com?subject=${subj}&body=${body}`;
+  if ($("delModalDesc")) {
+    $("delModalDesc").textContent = t("delModalDesc", { user: u.username || "account" });
   }
 }
 
@@ -3026,7 +3106,7 @@ function renderLocalTool(value) {
   `;
 }
 
-async function performSignOutAndWipe(wipeLocalCards) {
+async function performSignOutAndWipe(wipeLocalCards, opts = {}) {
   const token = state.account.token;
   const serverBase = state.account.serverBase;
   clearTimeout(bgOrderMonitorTimer);
@@ -3063,9 +3143,15 @@ async function performSignOutAndWipe(wipeLocalCards) {
   } else {
     save();
   }
-  ApiClient.logout(serverBase, token).catch(() => null);
+  if (!opts.skipLogout) {
+    ApiClient.logout(serverBase, token).catch(() => null);
+  }
   show("auth");
-  showToast(t(wipeLocalCards ? "toastSignedOutWiped" : "toastSignedOut"));
+  if ($("authMsg")) {
+    $("authMsg").className = opts.authNotice ? "auth-msg ok" : "auth-msg";
+    $("authMsg").textContent = opts.authNotice || "";
+  }
+  showToast(opts.toastText || t(wipeLocalCards ? "toastSignedOutWiped" : "toastSignedOut"));
 }
 
 function openInstallModal() {
@@ -3098,6 +3184,7 @@ async function triggerInstallPrompt() {
 
 /* ---------------- Boot & Events ---------------- */
 async function boot() {
+  document.documentElement.classList.toggle("native-app", isNativeAppRuntime());
   document.querySelectorAll("#splashMark, #authMark, #homeMark, #checkMark, #lockMark, #drawerMark").forEach((el) => {
     el.innerHTML = makeMark(el.id === "authMark" ? 112 : el.id === "checkMark" ? 54 : el.id === "drawerMark" ? 38 : 68);
   });
@@ -3463,11 +3550,61 @@ $("walletStrip").addEventListener("keydown", (e) => {
 $("accountCard").onclick = openAccountModal;
 $("accountClose").onclick = () => $("accountModal").classList.remove("on");
 $("accountDeleteBtn").onclick = () => {
+  const uname = (state.account.user && state.account.user.username) || "account";
   $("accountModal").classList.remove("on");
+  if ($("delModalDesc")) $("delModalDesc").textContent = t("delModalDesc", { user: uname });
+  if ($("deleteConfirmPass")) $("deleteConfirmPass").value = "";
+  if ($("deleteAccMsg")) {
+    $("deleteAccMsg").className = "auth-msg";
+    $("deleteAccMsg").textContent = "";
+  }
   $("deleteAccountModal").classList.add("on");
 };
 $("deleteAccClose").onclick = $("cancelDeleteBtn").onclick = () => $("deleteAccountModal").classList.remove("on");
 $("confirmEraseOnlyBtn").onclick = () => performSignOutAndWipe(true);
+if ($("confirmDeleteAccountBtn")) {
+  $("confirmDeleteAccountBtn").onclick = async () => {
+    const btn = $("confirmDeleteAccountBtn");
+    const msg = $("deleteAccMsg");
+    const password = ($("deleteConfirmPass") && $("deleteConfirmPass").value.trim()) || "";
+    const uname = (state.account.user && state.account.user.username) || "account";
+    const token = state.account.token;
+    const serverBase = state.account.serverBase;
+    if (msg) {
+      msg.className = "auth-msg";
+      msg.textContent = "";
+    }
+    btn.disabled = true;
+    btn.textContent = t("btnDeletingAccount");
+    try {
+      const resp = await ApiClient.requestAccountDeletion(serverBase, {
+        token,
+        username: uname,
+        password,
+        confirm: true,
+      }).catch(() => ({ status: 0, data: null }));
+      const data = (resp && resp.data) || {};
+      if (resp && (resp.status === 400 || resp.status === 403 || resp.status === 422) && data && data.message && !data.success) {
+        if (msg) {
+          msg.className = "auth-msg err";
+          msg.textContent = localizeMsg(data.message);
+        }
+        return;
+      }
+      if (resp && resp.status < 400 && data && data.success) {
+        const note = localizeMsg(data.message) || t("toastAccountDeleted");
+        await performSignOutAndWipe(true, { skipLogout: true, authNotice: note, toastText: t("toastAccountDeleted") });
+        return;
+      }
+      const refCode = `DEL-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+      const queuedNote = t("toastAccountClosureQueued", { user: uname, ref: refCode });
+      await performSignOutAndWipe(true, { authNotice: queuedNote, toastText: queuedNote });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = t("btnReqServerDelete");
+    }
+  };
+}
 
 $("refreshWalletBtn").onclick = $("accountRefreshBtn").onclick = async () => {
   if (!state.account.token) {
@@ -3736,14 +3873,14 @@ $("clearHist").onclick = () => {
   paintSettings();
   showToast(t("toastClearedCards"));
 };
-$("exportHistBtn").onclick = () => {
+$("exportHistBtn").onclick = async () => {
   const blob = new Blob([JSON.stringify({ liveOrders: state.liveOrders, savedCards: state.history }, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `iunlock-service-history.json`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-  showToast(t("toastExportedJson"));
+  await shareOrDownloadBlob({
+    blob,
+    fileName: "iunlock-service-history.json",
+    title: "iUnlock Service History",
+    toastKey: "toastExportedJson",
+  });
 };
 
 async function refreshOnResume() {

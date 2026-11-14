@@ -1,4 +1,4 @@
-const CACHE_NAME = "iunlock-service-v5";
+const CACHE_NAME = "iunlock-service-v7";
 const OFFLINE_ASSETS = [
   "/",
   "/index.html",
@@ -14,8 +14,6 @@ const OFFLINE_ASSETS = [
   "/vendor/zxing.min.js",
   "/vendor/tesseract.min.js",
   "/vendor/worker.min.js",
-  "/vendor/tesseract-core-lstm.wasm.js",
-  "/vendor/eng.traineddata.gz",
 ];
 
 self.addEventListener("install", (event) => {

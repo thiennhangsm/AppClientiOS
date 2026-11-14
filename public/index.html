@@ -214,7 +214,7 @@
           <button type="button" id="camBtn" class="media-btn"></button>
           <button type="button" id="photoBtn" class="media-btn"></button>
         </div>
-        <input id="photoFile" type="file" accept="image/*" hidden>
+        <input id="photoFile" class="sr-file-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
 
         <p class="cost-notice" id="costNotice"></p>
         <button type="button" class="go check-cta" id="checkBtn"><span class="go-ico" id="checkBtnIco" aria-hidden="true"></span><span id="checkBtnLabel">Place Order</span></button>
@@ -230,30 +230,52 @@
 
   <!-- 3. Checking Execution & Deduction -->
   <section class="screen" id="checking">
-    <div class="center checking-center">
-      <div class="kicker" id="checkingKicker"><b>◆</b> PLACING ORDER</div>
-      <div class="particle-stage">
-        <canvas id="checkCanvas"></canvas>
-        <div class="particle-core"><div class="mark mark-circle" id="checkMark"></div></div>
-      </div>
-      <div class="chip id-pill" id="checkId">IMEI</div>
-      <h2 id="checkHeadline" style="margin:12px 0 6px">Validating device</h2>
-      <p class="muted" id="checkSubline" style="margin:0">Submitting order &amp; updating credit</p>
-      <div class="check-prog-wrap" id="checkProgWrap" aria-label="Order progress">
-        <div class="check-prog-top">
-          <span class="check-prog-status" id="checkProgLabel">Preparing</span>
-          <span class="check-prog-pct" id="checkPct">0%</span>
+    <div class="checking-center">
+      <div class="checking-stack">
+        <div class="checking-top-pill">
+          <span class="pulse-dot checking-dot" aria-hidden="true"></span>
+          <div class="kicker" id="checkingKicker"><b>◆</b> PLACING ORDER</div>
+          <span class="check-elapsed" id="checkElapsed">0.0s</span>
         </div>
-        <div class="check-prog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="checkProgBar">
-          <span class="check-prog-fill" id="checkProgFill"></span>
+
+        <div class="particle-stage">
+          <div class="orbit-ring" aria-hidden="true"></div>
+          <canvas id="checkCanvas"></canvas>
+          <div class="particle-core"><div class="mark mark-circle" id="checkMark"></div></div>
         </div>
+
+        <div class="check-card">
+          <div class="check-card-head">
+            <span class="check-svc-name" id="checkServiceName">Selected Service</span>
+            <span class="check-price-pill" id="checkPricePill">$0.00</span>
+          </div>
+          <div class="check-id-row">
+            <div class="chip id-pill" id="checkId">IMEI</div>
+          </div>
+          <h2 id="checkHeadline" class="check-headline">Validating device</h2>
+          <p class="muted check-subline" id="checkSubline">Submitting order &amp; updating credit</p>
+
+          <div class="check-prog-wrap" id="checkProgWrap" aria-label="Order progress">
+            <div class="check-prog-top">
+              <span class="check-prog-status" id="checkProgLabel">Preparing</span>
+              <span class="check-prog-pct" id="checkPct">0%</span>
+            </div>
+            <div class="check-prog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="checkProgBar">
+              <span class="check-prog-fill" id="checkProgFill"></span>
+            </div>
+          </div>
+
+          <div class="check-steps" id="checkSteps">
+            <span class="step on" data-step="0" id="stepValidateLabel">Validate</span>
+            <span class="step-track" aria-hidden="true"></span>
+            <span class="step" data-step="1" id="stepProcessLabel">Process</span>
+            <span class="step-track" aria-hidden="true"></span>
+            <span class="step" data-step="2" id="stepReportLabel">Report</span>
+          </div>
+        </div>
+
+        <p class="kicker check-foot" id="checkKind">ORDER · IN PROGRESS</p>
       </div>
-      <div class="check-steps" id="checkSteps">
-        <span class="step on" data-step="0" id="stepValidateLabel">Validate</span>
-        <span class="step" data-step="1" id="stepProcessLabel">Process</span>
-        <span class="step" data-step="2" id="stepReportLabel">Report</span>
-      </div>
-      <p class="kicker check-foot" id="checkKind">ORDER · IN PROGRESS</p>
     </div>
   </section>
 
@@ -266,7 +288,7 @@
     </div>
     <div class="result-scroll">
       <div class="result-pill-row">
-        <div class="chip" id="resultServicePill"><b>◆</b> <span class="chip-text">RESULT</span></div>
+        <div class="chip result-svc-chip" id="resultServicePill"><b>◆</b> <span class="chip-text">RESULT</span></div>
       </div>
       <div id="resultHero"></div>
       <div id="resultTxnStrip"></div>
@@ -319,63 +341,65 @@
       <span class="top-cam-spacer" aria-hidden="true"></span>
       <span></span>
     </div>
-    <div style="padding:4px 18px 2px">
-      <h2 id="setTitle" style="margin:0">Settings</h2>
+    <div class="settings-scroll">
+      <div style="padding:4px 18px 2px">
+        <h2 id="setTitle" style="margin:0">Settings</h2>
+      </div>
+
+      <div class="group-label" id="setGroupAccount">ACCOUNT</div>
+      <button type="button" class="list-card" id="accountCard">
+        <span class="ico blue" id="accIco">U</span>
+        <span><strong id="accTitle">Signed In</strong><br><small class="muted" id="accSub">Group pricing</small></span>
+        <span class="price" id="accBadge">$0.00</span>
+      </button>
+
+      <div class="group-label" id="setGroupLang">LANGUAGE</div>
+      <div id="setLangList"></div>
+
+      <div class="group-label" id="setGroupAppear">APPEARANCE</div>
+      <div id="themeList"></div>
+
+      <div class="group-label" id="setGroupLegal">PRIVACY &amp; LEGAL</div>
+      <div class="list-card">
+        <span class="ico violet" id="faceIdSetIco"></span>
+        <span><strong id="faceIdSetTitle">Face ID Login</strong><br><small class="muted" id="faceIdSetSub">Quick biometric sign-in</small></span>
+        <button type="button" class="switch" id="faceIdSwitch" aria-label="Toggle Face ID login"><i></i></button>
+      </div>
+      <div class="list-card">
+        <span class="ico blue" id="privacySetIco"></span>
+        <span><strong id="privacySetTitle">Privacy lock</strong><br><small class="muted" id="privacySetSub">Blur when inactive</small></span>
+        <button type="button" class="switch on" id="privacySwitch" aria-label="Toggle privacy lock"><i></i></button>
+      </div>
+
+      <button type="button" class="list-card" id="settingsPrivacyBtn">
+        <span class="ico violet" id="legalPrivIco"></span>
+        <span><strong id="settingsPrivacyTitle">Privacy Policy</strong><br><small class="muted" id="settingsPrivacySub">Data &amp; camera usage</small></span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="list-card" id="settingsTermsBtn">
+        <span class="ico amber" id="legalTermsIco"></span>
+        <span><strong id="settingsTermsTitle">Terms of Use</strong><br><small class="muted" id="settingsTermsSub">Authorized ownership checks</small></span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="list-card" id="installAppCard">
+        <span class="install-icon-preview" id="installCardIco"><img src="/assets/icon-circle-192.png" alt="iUnlock Service"></span>
+        <span><strong id="installCardTitle">Instant App</strong><br><small class="muted" id="installCardSub">Home screen shortcut</small></span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+
+      <div class="group-label" id="setGroupData">DATA</div>
+      <button type="button" class="list-card" id="clearHist">
+        <span class="ico amber" id="clearSetIco"></span>
+        <span><strong id="clearHistTitle">Clear saved cards</strong><br><small class="muted" id="histCount">0 saved cards</small></span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="list-card" id="exportHistBtn">
+        <span class="ico green" id="exportSetIco"></span>
+        <span><strong id="exportHistTitle">Export JSON</strong><br><small class="muted" id="exportHistSub">Save report archive</small></span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+      <p class="src">iUnlock Service · iunlockteam.com</p>
     </div>
-
-    <div class="group-label" id="setGroupAccount">ACCOUNT</div>
-    <button type="button" class="list-card" id="accountCard">
-      <span class="ico blue" id="accIco">U</span>
-      <span><strong id="accTitle">Signed In</strong><br><small class="muted" id="accSub">Group pricing</small></span>
-      <span class="price" id="accBadge">$0.00</span>
-    </button>
-
-    <div class="group-label" id="setGroupLang">LANGUAGE</div>
-    <div id="setLangList"></div>
-
-    <div class="group-label" id="setGroupAppear">APPEARANCE</div>
-    <div id="themeList"></div>
-
-    <div class="group-label" id="setGroupLegal">PRIVACY &amp; LEGAL</div>
-    <div class="list-card">
-      <span class="ico violet" id="faceIdSetIco"></span>
-      <span><strong id="faceIdSetTitle">Face ID Login</strong><br><small class="muted" id="faceIdSetSub">Quick biometric sign-in</small></span>
-      <button type="button" class="switch" id="faceIdSwitch" aria-label="Toggle Face ID login"><i></i></button>
-    </div>
-    <div class="list-card">
-      <span class="ico blue" id="privacySetIco"></span>
-      <span><strong id="privacySetTitle">Privacy lock</strong><br><small class="muted" id="privacySetSub">Blur when inactive</small></span>
-      <button type="button" class="switch on" id="privacySwitch" aria-label="Toggle privacy lock"><i></i></button>
-    </div>
-
-    <button type="button" class="list-card" id="settingsPrivacyBtn">
-      <span class="ico violet" id="legalPrivIco"></span>
-      <span><strong id="settingsPrivacyTitle">Privacy Policy</strong><br><small class="muted" id="settingsPrivacySub">Data &amp; camera usage</small></span>
-      <span class="chev" aria-hidden="true">›</span>
-    </button>
-    <button type="button" class="list-card" id="settingsTermsBtn">
-      <span class="ico amber" id="legalTermsIco"></span>
-      <span><strong id="settingsTermsTitle">Terms of Use</strong><br><small class="muted" id="settingsTermsSub">Authorized ownership checks</small></span>
-      <span class="chev" aria-hidden="true">›</span>
-    </button>
-    <button type="button" class="list-card" id="installAppCard">
-      <span class="install-icon-preview" id="installCardIco"><img src="/assets/icon-circle-192.png" alt="iUnlock Service"></span>
-      <span><strong id="installCardTitle">Instant App</strong><br><small class="muted" id="installCardSub">Home screen shortcut</small></span>
-      <span class="chev" aria-hidden="true">›</span>
-    </button>
-
-    <div class="group-label" id="setGroupData">DATA</div>
-    <button type="button" class="list-card" id="clearHist">
-      <span class="ico amber" id="clearSetIco"></span>
-      <span><strong id="clearHistTitle">Clear saved cards</strong><br><small class="muted" id="histCount">0 saved cards</small></span>
-      <span class="chev" aria-hidden="true">›</span>
-    </button>
-    <button type="button" class="list-card" id="exportHistBtn">
-      <span class="ico green" id="exportSetIco"></span>
-      <span><strong id="exportHistTitle">Export JSON</strong><br><small class="muted" id="exportHistSub">Save report archive</small></span>
-      <span class="chev" aria-hidden="true">›</span>
-    </button>
-    <p class="src">iUnlock Service · iunlockteam.com</p>
   </section>
 
   <!-- Service Picker Sheet -->
@@ -423,15 +447,20 @@
     </div>
   </div>
 
-  <!-- Account Deletion Confirmation Modal (Guideline 5.1.1(v)) -->
+  <!-- Account Deletion Confirmation Modal (Guideline 5.1.1(v) In-App Deletion) -->
   <div class="modal-bg" id="deleteAccountModal">
     <div class="modal">
       <div class="grab"></div>
       <div class="sheet-head"><span class="kicker" id="delModalKicker"><b>◆</b> ACCOUNT &amp; DATA REMOVAL</span><button type="button" class="icon-btn" id="deleteAccClose" aria-label="Close"></button></div>
-      <h2 id="delModalTitle" style="margin:6px 0">Remove Data &amp; Account</h2>
-      <p class="muted" id="delModalDesc" style="margin-top:0;line-height:1.5">Confirming will immediately sign out your active session on this device and erase all locally cached tokens and saved check cards. To permanently delete your server-side iUnlockTeam account and billing records, choose "Request Permanent Deletion" below to email support@iunlockteam.com with your username.</p>
-      <button type="button" class="go danger-btn" id="confirmEraseOnlyBtn" style="margin-top:10px">Sign Out &amp; Wipe Local Data</button>
-      <a class="ghost danger-ghost" id="confirmEmailDeleteLink" href="mailto:support@iunlockteam.com?subject=Account%20Deletion%20Request%20-%20iUnlock%20Service" style="width:100%;margin-top:8px;text-decoration:none">Request Permanent Server Account Deletion</a>
+      <h2 id="delModalTitle" style="margin:6px 0">Delete Account &amp; Data</h2>
+      <p class="muted" id="delModalDesc" style="margin-top:0;line-height:1.5">Permanent deletion signs out your session, revokes Face ID keys, erases local saved check cards, and submits account closure inside the app.</p>
+      <label class="auth-label" id="delPassLabel" for="deleteConfirmPass" style="margin-top:6px">Confirm Password</label>
+      <div class="field auth-field">
+        <input id="deleteConfirmPass" type="password" placeholder="Enter password to confirm deletion" autocomplete="current-password">
+      </div>
+      <p class="auth-msg" id="deleteAccMsg" role="alert"></p>
+      <button type="button" class="go danger-btn" id="confirmDeleteAccountBtn" style="margin-top:8px">Delete Account &amp; Erase All Data</button>
+      <button type="button" class="ghost danger-ghost" id="confirmEraseOnlyBtn" style="width:100%;margin-top:8px">Sign Out &amp; Wipe This Device Only</button>
       <button type="button" class="ghost" id="cancelDeleteBtn" style="width:100%;margin-top:8px">Cancel</button>
     </div>
   </div>

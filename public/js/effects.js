@@ -77,16 +77,16 @@
 
     function initParticles() {
       particles = [];
-      const count = 230;
+      const count = 240;
       for (let i = 0; i < count; i++) {
         particles.push({
-          t: i / count + (Math.random() - 0.5) * 0.008,
-          speed: 0.045 + Math.random() * 0.035,
-          radial: (Math.random() - 0.5) * 9.5,
-          size: 0.9 + Math.random() * 2.1,
+          t: i / count + (Math.random() - 0.5) * 0.004,
+          speed: 0.065 + Math.random() * 0.03,
+          radial: (Math.random() - 0.5) * 5.2,
+          size: 0.8 + Math.random() * 1.6,
           phase: Math.random() * Math.PI * 2,
-          alpha: 0.45 + Math.random() * 0.55,
-          sparkle: Math.random() > 0.85,
+          alpha: 0.42 + Math.random() * 0.52,
+          sparkle: i % 10 === 0,
         });
       }
     }
@@ -95,8 +95,8 @@
       if (!canvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
-      const w = rect.width || 240;
-      const h = rect.height || 360;
+      const w = rect.width || 220;
+      const h = rect.height || 176;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       const ctx = canvas.getContext("2d");
@@ -112,72 +112,97 @@
 
       const ctx = canvas.getContext("2d");
       const rect = canvas.getBoundingClientRect();
-      const cw = rect.width || 240;
-      const ch = rect.height || 360;
+      const cw = rect.width || 220;
+      const ch = rect.height || 176;
       ctx.clearRect(0, 0, cw, ch);
 
       const cx = cw / 2;
       const cy = ch / 2;
-      const ph = Math.max(190, Math.min(282, Math.round(ch * 0.82)));
-      const pw = Math.round(ph * 0.525);
-      const pr = Math.round(pw * 0.23);
+      const ph = Math.max(122, Math.min(164, Math.round(ch * 0.86)));
+      const pw = Math.round(ph * 0.58);
+      const pr = Math.round(pw * 0.24);
       const time = ts * 0.001;
+      const isLight = typeof document !== "undefined" && document.documentElement.dataset.theme === "light";
 
       ctx.save();
       ctx.translate(cx, cy);
 
-      // Ambient radial aura behind phone silhouette
-      const glowTop = ctx.createRadialGradient(0, -ph * 0.3, 12, 0, -ph * 0.3, 145);
-      glowTop.addColorStop(0, "rgba(255, 77, 141, 0.24)");
+      // Balanced ambient radial glow behind compact silhouette
+      const glowTop = ctx.createRadialGradient(0, -ph * 0.28, 6, 0, -ph * 0.28, 96);
+      glowTop.addColorStop(0, isLight ? "rgba(255, 77, 141, 0.16)" : "rgba(255, 77, 141, 0.24)");
       glowTop.addColorStop(0.55, "rgba(255, 177, 90, 0.08)");
       glowTop.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = glowTop;
       ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
 
-      const glowBot = ctx.createRadialGradient(0, ph * 0.34, 12, 0, ph * 0.34, 145);
-      glowBot.addColorStop(0, "rgba(76, 195, 255, 0.22)");
+      const glowBot = ctx.createRadialGradient(0, ph * 0.3, 6, 0, ph * 0.3, 96);
+      glowBot.addColorStop(0, isLight ? "rgba(76, 195, 255, 0.16)" : "rgba(76, 195, 255, 0.22)");
       glowBot.addColorStop(0.55, "rgba(169, 107, 255, 0.08)");
       glowBot.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = glowBot;
       ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
 
-      // Subtle inner phone glass silhouette (theme-aware)
-      const isLight = typeof document !== "undefined" && document.documentElement.dataset.theme === "light";
+      // Subtle inner glass frame with live scan beam
+      ctx.save();
       ctx.beginPath();
       ctx.roundRect(-pw / 2, -ph / 2, pw, ph, pr);
-      ctx.fillStyle = isLight ? "rgba(255, 255, 255, 0.82)" : "rgba(10, 10, 16, 0.72)";
+      ctx.fillStyle = isLight ? "rgba(255, 255, 255, 0.86)" : "rgba(12, 13, 21, 0.82)";
       ctx.fill();
       ctx.lineWidth = 1;
-      ctx.strokeStyle = isLight ? "rgba(20, 22, 40, 0.1)" : "rgba(255, 255, 255, 0.08)";
+      ctx.strokeStyle = isLight ? "rgba(20, 22, 40, 0.12)" : "rgba(255, 255, 255, 0.1)";
       ctx.stroke();
+      ctx.clip();
 
-      // Particle frame tracing rounded rectangle
+      if (!reducedMotion) {
+        const sweep = Math.sin(time * 2.1) * 0.5 + 0.5;
+        const beamY = -ph / 2 + sweep * ph;
+        const beamGrad = ctx.createLinearGradient(0, beamY - 22, 0, beamY + 22);
+        beamGrad.addColorStop(0, "rgba(76, 195, 255, 0)");
+        beamGrad.addColorStop(0.5, isLight ? "rgba(255, 77, 141, 0.16)" : "rgba(76, 195, 255, 0.18)");
+        beamGrad.addColorStop(1, "rgba(255, 77, 141, 0)");
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(-pw / 2, beamY - 22, pw, 44);
+      }
+      ctx.restore();
+
+      // Orbital energy ring around center core
+      const orbitR = Math.min(pw, ph) * 0.44;
+      ctx.save();
+      ctx.rotate(reducedMotion ? 0 : time * 1.15);
+      ctx.beginPath();
+      ctx.arc(0, 0, orbitR, 0, Math.PI * 1.4);
+      ctx.strokeStyle = isLight ? "rgba(255, 77, 141, 0.34)" : "rgba(76, 195, 255, 0.38)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+
+      // Particle trace along rounded perimeter
       ctx.globalCompositeOperation = isLight ? "source-over" : "lighter";
       const motionScale = reducedMotion ? 0.12 : 1;
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         p.t = (p.t + dt * p.speed * motionScale) % 1;
         const pt = roundedRectPoint(p.t, pw, ph, pr);
-        const wave = Math.sin(time * 2.4 + p.phase + p.t * 14) * 2.6 * motionScale;
+        const wave = Math.sin(time * 2.6 + p.phase + p.t * 12) * 1.8 * motionScale;
         const offset = p.radial + wave;
         const px = pt.x + pt.nx * offset;
         const py = pt.y + pt.ny * offset;
 
-        const rgb = colorForAngle(p.t + time * 0.06);
-        const twinkle = 0.55 + 0.45 * Math.sin(time * 3.8 + p.phase);
+        const rgb = colorForAngle(p.t + time * 0.08);
+        const twinkle = 0.52 + 0.48 * Math.sin(time * 3.8 + p.phase);
         const alpha = p.alpha * twinkle;
 
         if (p.sparkle) {
-          const halo = ctx.createRadialGradient(px, py, 0, px, py, p.size * 4.2);
+          const halo = ctx.createRadialGradient(px, py, 0, px, py, p.size * 3.6);
           halo.addColorStop(0, `rgba(${rgb}, ${alpha})`);
           halo.addColorStop(1, `rgba(${rgb}, 0)`);
           ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(px, py, p.size * 4.2, 0, Math.PI * 2);
+          ctx.arc(px, py, p.size * 3.6, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        ctx.fillStyle = `rgba(${rgb}, ${Math.min(1, alpha + 0.15)})`;
+        ctx.fillStyle = `rgba(${rgb}, ${Math.min(1, alpha + 0.14)})`;
         ctx.beginPath();
         ctx.arc(px, py, p.size, 0, Math.PI * 2);
         ctx.fill();
@@ -302,13 +327,15 @@
     ctx.font = "700 34px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
     ctx.fillText(parsed.deviceTitle || item.service || "Device Report", 52, 114);
 
-    // Subline
+    // Subline (truncate cleanly inside 736px canvas width)
     const shownId = opts.masked && item.identifier.length > 6
       ? "•••• " + item.identifier.slice(-4)
       : item.identifier;
     ctx.fillStyle = "#9b9ba6";
-    ctx.font = "500 20px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
-    ctx.fillText(`${item.service}  ·  ${shownId}`, 52, 148);
+    ctx.font = "500 19px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    const subPrefix = String(item.service || "Service");
+    const subFull = `${subPrefix.length > 48 ? subPrefix.slice(0, 47) + "…" : subPrefix}  ·  ${shownId}`;
+    ctx.fillText(subFull, 52, 148, width - 104);
 
     // Verdict Pill
     ctx.fillStyle = `rgba(${toneColor}, 0.16)`;
@@ -367,7 +394,11 @@
     // Footer
     ctx.fillStyle = "#6d6d78";
     ctx.font = "500 16px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
-    ctx.fillText(`Checked ${new Date(item.at || Date.now()).toLocaleString()}  ·  iUnlock Service (iunlockteam.com)`, 52, height - 30);
+    const exportLocale =
+      typeof document !== "undefined" && document.documentElement && document.documentElement.lang === "vi"
+        ? "vi-VN"
+        : "en-US";
+    ctx.fillText(`Checked ${new Date(item.at || Date.now()).toLocaleString(exportLocale)}  ·  iUnlock Service (iunlockteam.com)`, 52, height - 30);
 
     return canvas.toDataURL("image/png");
   }

@@ -69,8 +69,21 @@ function assertAppStoreCompliance() {
     }
   }
 
+  const plistText = fs.existsSync(INFO_PLIST) ? fs.readFileSync(INFO_PLIST, "utf8") : "";
+  for (const key of [
+    "NSCameraUsageDescription",
+    "NSFaceIDUsageDescription",
+    "NSPhotoLibraryAddUsageDescription",
+    "ITSAppUsesNonExemptEncryption",
+  ]) {
+    if (plistText && !plistText.includes(key)) {
+      errors.push(`Info.plist missing required compliance key: ${key}`);
+    }
+  }
+
   const forbiddenPatterns = [
     { re: /client\/deposit/i, msg: "External deposit/top-up checkout link (Apple Guideline 3.1.1)" },
+    { re: /mailto:/i, msg: "External mailto redirect for support/account deletion (Apple Guideline 5.1.1(v))" },
     { re: /Local XAMPP/i, msg: "Development server label (Apple Guideline 2.1/2.5)" },
     { re: /69 Check/i, msg: "Legacy app branding" },
     { re: /C69(?:Identifier|ReportParser|Effects)/, msg: "Legacy internal namespace" },

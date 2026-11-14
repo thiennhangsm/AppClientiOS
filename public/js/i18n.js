@@ -206,6 +206,7 @@
       // Checking Screen
       checkingKicker: "PLACING ORDER",
       checkingKind: "{price} · LIVE ORDER",
+      checkingElapsedLabel: "Elapsed",
       stepValidate: "Validate",
       stepProcess: "Process",
       stepReport: "Report",
@@ -254,6 +255,8 @@
       resWaitReport: "Waiting for live report",
       resCheckReport: "{status} · Checking for report",
       resRejectedRefunded: "{status} (refunded)",
+      resPendingLiveTitle: "Live Order in Progress",
+      resPendingLiveDesc: "Order #{id} is actively syncing from iUnlockTeam. Results appear here automatically.",
       resFormat: "Format",
       resChecksum: "Checksum",
       resPassed: "Passed",
@@ -430,13 +433,18 @@
       toastRefreshFail: "Unable to refresh account",
 
       delModalKicker: "ACCOUNT & DATA REMOVAL",
-      delModalTitle: "Remove Data & Account",
-      delModalDesc: "Confirming will immediately sign out your active session on this device and erase all locally cached tokens and saved check cards. To permanently delete your server-side iUnlockTeam account and billing records, choose \"Request Permanent Deletion\" below to email support@iunlockteam.com with your username.",
-      btnEraseLocal: "Sign Out & Wipe Local Data",
-      btnReqServerDelete: "Request Permanent Server Account Deletion",
+      delModalTitle: "Delete Account & Data",
+      delModalDesc: "Permanent deletion signs out your session, revokes Face ID keys, erases local saved check cards, and submits account closure for @{user}. Orders in progress or remaining balance must be settled before permanent closure.",
+      delPassLabel: "Confirm Password",
+      delPassPh: "Enter password to confirm deletion",
+      btnEraseLocal: "Sign Out & Wipe This Device Only",
+      btnReqServerDelete: "Delete Account & Erase All Data",
+      btnDeletingAccount: "Deleting account...",
       btnCancel: "Cancel",
       toastSignedOut: "Signed out",
       toastSignedOutWiped: "Signed out and local data erased",
+      toastAccountDeleted: "Account deleted and all local data erased",
+      toastAccountClosureQueued: "Signed out & wiped local data · Account closure submitted for @{user} ({ref})",
 
       localKicker: "ON-DEVICE UTILITY",
       localTitle: "Offline IMEI & Serial Validator",
@@ -687,6 +695,7 @@
       // Checking Screen
       checkingKicker: "ĐANG ĐẶT ĐƠN HÀNG",
       checkingKind: "{price} · ĐƠN TRỰC TUYẾN",
+      checkingElapsedLabel: "Thời gian",
       stepValidate: "Kiểm tra",
       stepProcess: "Xử lý",
       stepReport: "Kết quả",
@@ -735,6 +744,8 @@
       resWaitReport: "Đang chờ kết quả trực tuyến",
       resCheckReport: "{status} · Đang kiểm tra kết quả",
       resRejectedRefunded: "{status} (đã hoàn tiền)",
+      resPendingLiveTitle: "Đơn hàng đang xử lý trực tuyến",
+      resPendingLiveDesc: "Đơn #{id} đang đồng bộ kết quả từ máy chủ iUnlockTeam và sẽ tự động hiển thị tại đây.",
       resFormat: "Định dạng",
       resChecksum: "Kiểm tra số",
       resPassed: "Hợp lệ",
@@ -911,13 +922,18 @@
       toastRefreshFail: "Không thể làm mới tài khoản",
 
       delModalKicker: "XÓA TÀI KHOẢN & DỮ LIỆU",
-      delModalTitle: "Xóa dữ liệu & Tài khoản",
-      delModalDesc: "Xác nhận sẽ đăng xuất phiên làm việc ngay lập tức và xóa toàn bộ token cùng thẻ đã lưu trên thiết bị này. Để yêu cầu xóa vĩnh viễn tài khoản iUnlockTeam trên máy chủ, chọn \"Yêu cầu xóa vĩnh viễn\" bên dưới để gửi email tới support@iunlockteam.com kèm tên đăng nhập.",
-      btnEraseLocal: "Đăng xuất & Xóa dữ liệu máy",
-      btnReqServerDelete: "Yêu cầu xóa tài khoản máy chủ",
+      delModalTitle: "Xóa vĩnh viễn Tài khoản",
+      delModalDesc: "Thao tác này sẽ đăng xuất phiên hiện tại, thu hồi khóa Face ID, xóa toàn bộ dữ liệu trên thiết bị và gửi yêu cầu đóng vĩnh viễn tài khoản @{user} ngay trong ứng dụng.",
+      delPassLabel: "Mật khẩu xác nhận",
+      delPassPh: "Nhập mật khẩu để xác nhận xóa tài khoản",
+      btnEraseLocal: "Chỉ đăng xuất & xóa dữ liệu máy này",
+      btnReqServerDelete: "Xóa tài khoản & toàn bộ dữ liệu",
+      btnDeletingAccount: "Đang xử lý xóa tài khoản...",
       btnCancel: "Hủy bỏ",
       toastSignedOut: "Đã đăng xuất",
       toastSignedOutWiped: "Đã đăng xuất và xóa dữ liệu máy",
+      toastAccountDeleted: "Đã xóa tài khoản và toàn bộ dữ liệu thiết bị",
+      toastAccountClosureQueued: "Đã đăng xuất & xóa dữ liệu máy · Đã ghi nhận yêu cầu đóng @{user} ({ref})",
 
       localKicker: "CÔNG CỤ NGOẠI TUYẾN",
       localTitle: "Kiểm tra IMEI & Serial ngoại tuyến",
@@ -990,11 +1006,135 @@
     return String(raw).replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : ""));
   }
 
+  const SERVER_MESSAGE_PAIRS = [
+    ["Tên đăng nhập hoặc mật khẩu không đúng.", "Invalid username or password."],
+    ["Tài khoản của bạn đã bị khóa.", "Your account has been suspended."],
+    ["Tên đăng nhập này đã được sử dụng. Vui lòng chọn tên khác.", "This username is already taken. Please choose another one."],
+    ["Địa chỉ Email này đã được đăng ký. Vui lòng sử dụng email khác hoặc đăng nhập.", "This email address is already registered. Please use another email or sign in."],
+    ["Không tìm thấy yêu cầu đăng ký hoặc mã đã hết hạn.", "Registration request not found or code has expired."],
+    ["Mã OTP đã hết hạn, vui lòng yêu cầu gửi lại mã.", "OTP code has expired. Please request a new code."],
+    ["Mã OTP xác thực không chính xác.", "Incorrect OTP verification code."],
+    ["Mã OTP đã hết hạn hoặc không hợp lệ.", "OTP token expired or invalid"],
+    ["Không tìm thấy tài khoản khách hàng.", "Customer not found"],
+    ["Mã OTP không hợp lệ.", "Invalid OTP code"],
+    ["Dịch vụ không tồn tại.", "Service not found."],
+    ["Vui lòng nhập Username, Email hoặc dữ liệu IMEI.", "Please enter a username, email, or IMEI/Serial value."],
+    ["Không đủ số dư để đặt lệnh này.", "Insufficient balance to place this order."],
+    ["Hệ thống đặt đơn chưa được khởi tạo.", "Order placement system is not initialized."],
+    ["Không tìm thấy cổng thanh toán hợp lệ.", "No valid payment gateway found."],
+    ["Không thể tạo hóa đơn nạp tiền.", "Unable to create top-up invoice."],
+    ["Không tìm thấy hóa đơn.", "Invoice not found"],
+    ["Đã nhận thanh toán thành công!", "Payment received successfully!"],
+    ["Đang chờ thanh toán...", "Waiting for payment..."],
+    ["Public key sinh trắc học không hợp lệ.", "Invalid biometric public key."],
+    ["Biometric credential đã được liên kết với tài khoản khác.", "This biometric credential is already linked to another account."],
+    ["Đã đăng ký đăng nhập Face ID / Sinh trắc học.", "Face ID / Biometric login registered."],
+    ["Phiên Face ID đã hết hạn, vui lòng thử lại.", "Face ID session expired. Please try again."],
+    ["Credential ID không khớp thử thách.", "Credential ID does not match challenge."],
+    ["Thiết bị chưa kích hoạt đăng nhập Face ID.", "Face ID login is not enabled on this device."],
+    ["Dữ liệu xác thực Face ID không hợp lệ.", "Invalid Face ID verification data."],
+    ["Xác thực người dùng Face ID không hợp lệ.", "Invalid Face ID user verification."],
+    ["Không thể đọc khóa công khai sinh trắc học.", "Unable to read biometric public key."],
+    ["Chữ ký Face ID không hợp lệ.", "Invalid Face ID signature."],
+    ["Thiếu phiên đăng nhập.", "Missing session token"],
+    ["Không thể tải danh sách dịch vụ.", "Failed to load services"],
+    ["Không thể tải danh sách đơn hàng.", "Unable to read orders"],
+    ["Không tìm thấy đơn hàng.", "Order not found"],
+    ["Đặt đơn thất bại.", "Order failed"],
+    ["Đặt đơn thất bại trên iUnlockTeam.", "Order failed on iUnlockTeam"],
+    ["Dịch vụ hiện không hoạt động.", "Service not active."],
+    ["Dịch vụ hoặc nhà cung cấp hiện không hoạt động.", "Service or provider not active."],
+    ["Không đủ số dư.", "Not enough balance"],
+    ["Không thể kiểm tra thiết bị.", "Unable check device."],
+    ["Kiểm tra thất bại qua PHP API.", "Check failed via PHP API"],
+    ["Đơn Server/Remote thất bại qua DHRU API.", "Server/Remote order failed via DHRU API"],
+    ["Kết nối máy chủ bị quá thời gian.", "Upstream request timed out"],
+    ["Phản hồi từ máy chủ không hợp lệ.", "Invalid server response"],
+    ["Vui lòng chọn dịch vụ kiểm tra.", "Please select a check service."],
+    ["Vui lòng đăng nhập tài khoản iUnlockTeam trước khi kiểm tra.", "Please sign in with your iUnlockTeam account before running a check."],
+    ["Thiếu tên đăng nhập để thiết lập Face ID.", "Missing username for Face ID setup."],
+    ["Đã hủy xác thực Face ID.", "Face ID verification was cancelled."],
+    ["Đã hủy tạo khóa Face ID.", "Face ID credential creation cancelled."],
+    ["Thiết bị này chưa liên kết Face ID.", "Face ID is not linked on this device yet."],
+    ["Đã hủy xác thực Face ID.", "Face ID verification cancelled."],
+    ["Thông tin Face ID đã hết hạn. Vui lòng đăng nhập lại bằng mật khẩu.", "Saved Face ID credential expired. Sign in once with your password."],
+  ];
+
+  function localizeServerMessage(raw, lang) {
+    const text = String(raw || "").trim();
+    if (!text) return "";
+    const code = normalizeLang(lang);
+    const norm = text.replace(/\s+/g, " ").trim();
+    const normLower = norm.toLowerCase();
+
+    for (const [viText, enText] of SERVER_MESSAGE_PAIRS) {
+      if (code === "en" && normLower === viText.toLowerCase()) return enText;
+      if (code === "vi" && normLower === enText.toLowerCase()) return viText;
+    }
+
+    if (code === "en") {
+      const otpMail = norm.match(/^Mã OTP xác thực đã được gửi đến email\s+(\S+?)\.(?:\s|$).*$/i);
+      if (otpMail) {
+        return `Verification OTP sent to ${otpMail[1]}. Please check your inbox (or Spam folder).`;
+      }
+      const orderOk = norm.match(/^Đặt lệnh thành công!\s*Mã đơn:\s*#?([A-Za-z0-9_-]+)/i);
+      if (orderOk) return `Order placed successfully! Order #${orderOk[1]}`;
+
+      const topupOk = norm.match(/^Đã tạo lệnh nạp tiền\s*#?([A-Za-z0-9_-]+)/i);
+      if (topupOk) return `Top-up invoice #${topupOk[1]} created.`;
+
+      const prefixMap = [
+        [/^Lỗi máy chủ:\s*/i, "Server error: "],
+        [/^Lỗi xử lý đăng ký:\s*/i, "Registration error: "],
+        [/^Lỗi xác thực OTP:\s*/i, "OTP verification error: "],
+        [/^Lỗi hệ thống:\s*/i, "System error: "],
+        [/^Lỗi đăng ký Face ID:\s*/i, "Face ID registration error: "],
+        [/^Lỗi tạo challenge sinh trắc học:\s*/i, "Biometric challenge error: "],
+        [/^Lỗi xác thực Face ID:\s*/i, "Face ID verification error: "],
+        [/^Lỗi tạo lệnh nạp:\s*/i, "Top-up creation error: "],
+        [/^Dịch vụ\s+#/i, "Service #"],
+      ];
+      for (const [rx, rep] of prefixMap) {
+        if (rx.test(norm)) return norm.replace(rx, rep);
+      }
+
+      if (/[\u00C0-\u1EF9]/.test(norm)) {
+        if (/đăng nhập|mật khẩu/i.test(norm)) return "Invalid username or password.";
+        if (/bị khóa|khóa tài khoản/i.test(norm)) return "Your account has been suspended.";
+        if (/số dư|không đủ tiền/i.test(norm)) return "Insufficient account balance.";
+        if (/hết hạn/i.test(norm)) return "Session or verification code has expired. Please try again.";
+        if (/otp|mã xác thực/i.test(norm)) return "Invalid OTP verification code.";
+        if (/face id|sinh trắc/i.test(norm)) return "Biometric verification failed. Please try again.";
+        if (/đặt đơn|đặt lệnh/i.test(norm)) return "Unable to submit order. Please try again.";
+        return "Request failed. Please try again.";
+      }
+    }
+
+    return text;
+  }
+
+  function localizeDeliveryTime(raw, lang) {
+    const text = String(raw || "").trim();
+    if (!text) return "";
+    if (normalizeLang(lang) !== "en") return text;
+    if (/^nhanh\s*\/\s*auto$/i.test(text)) return "Instant / Auto";
+    return text
+      .replace(/\bnhanh\b/gi, "Fast")
+      .replace(/\btức thì\b/gi, "Instant")
+      .replace(/\bgiây\b/gi, "sec")
+      .replace(/\bphút\b/gi, "min")
+      .replace(/\bgiờ\b/gi, "hr")
+      .replace(/\bngày\b/gi, "days")
+      .replace(/\btuần\b/gi, "weeks");
+  }
+
   return {
     FLAG_ICONS,
     DICT,
     normalizeLang,
     flagBadge,
     translate,
+    localizeServerMessage,
+    localizeDeliveryTime,
   };
 });

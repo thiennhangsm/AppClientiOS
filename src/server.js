@@ -791,6 +791,28 @@ async function handleApi(req, res, url, remote = requestRemoteJson) {
     return true;
   }
 
+  if (url.pathname === "/api/account/delete" && req.method === "POST") {
+    const body = await readJsonBody(req);
+    const base = resolveAllowedBase(body.serverBase);
+    const token = String(body.token || "").trim();
+    if (!token) {
+      sendJson(res, 401, { success: false, message: "Missing session token" });
+      return true;
+    }
+    const resp = await remote(`${base}/api/desktop/account/delete`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: {
+        password: String(body.password || ""),
+        current_password: String(body.password || ""),
+        username: String(body.username || ""),
+        confirm: body.confirm !== false,
+      },
+    });
+    sendJson(res, resp.status >= 400 ? resp.status : 200, resp.data);
+    return true;
+  }
+
   return false;
 }
 
