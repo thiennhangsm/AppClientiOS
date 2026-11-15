@@ -21,7 +21,7 @@
 
   const DICT = {
     en: {
-      appName: "iUnlock Service",
+      appName: "iUnlockTeam",
       langName: "English",
       langShort: "EN",
       switchedLangToast: "Switched to English",
@@ -519,19 +519,19 @@
       btnClose: "Close",
 
       installKicker: "INSTALLER NOW",
-      installTitle: "iUnlock Service",
+      installTitle: "iUnlockTeam",
       installSubBadge: "Install App · Home Screen",
       installSubBadgeIos: "iPhone / iPad · 1-Tap Profile",
       installSubBadgeAndroid: "Android · Install App",
       installAndroidBtn: "Install Android App",
-      installGuidePrompt: "1. Tap the Install button below.\n2. Confirm 'Install' on the system prompt.\n3. Open iUnlock Service from your Home Screen.",
+      installGuidePrompt: "1. Tap the Install button below.\n2. Confirm 'Install' on the system prompt.\n3. Open iUnlockTeam from your Home Screen.",
       installGuideIos: "1. Tap 'Install on iPhone (1-Tap)' below.\n2. Tap Allow → Settings → Profile Downloaded → Install.\n3. Or in Safari: Share (⎙) → Add to Home Screen.",
       installGuideIosProfile: "1. Tap 'Install on iPhone (1-Tap)' below.\n2. Tap Allow → Settings → Profile Downloaded → Install.\n3. Or in Safari: Share (⎙) → Add to Home Screen.",
       installGuideIosInApp: "1. Open this link in Safari (tap Compass/Safari icon or copy link).\n2. Tap 'Install on iPhone (1-Tap)' or Share (⎙) → Add to Home Screen.",
       installGuideAndroidInApp: "1. Tap the menu (⋮) at top-right and choose 'Open in Chrome / Browser'.\n2. Tap 'Install Now' or menu (⋮) → 'Install app'.",
       installIosProfileBtn: "Install on iPhone (1-Tap)",
       toastIosProfileDownloading: "Profile downloading — tap Allow, then Settings → Profile Downloaded → Install.",
-      installGuideBrowser: "1. Open your browser menu (⋮ or address-bar Install icon).\n2. Choose 'Install app' / 'Add to Home screen'.\n3. Open iUnlock Service from your launcher.",
+      installGuideBrowser: "1. Open your browser menu (⋮ or address-bar Install icon).\n2. Choose 'Install app' / 'Add to Home screen'.\n3. Open iUnlockTeam from your launcher.",
       btnInstallNow: "Install Now",
       btnGotIt: "Got it",
       toastInstalling: "Installing app...",
@@ -545,7 +545,7 @@
       legalPrivKicker: "PRIVACY POLICY",
       legalPrivTitle: "Privacy Policy",
       legalPrivHtml: `
-        <p><strong>What data this app uses:</strong> iUnlock Service connects directly over encrypted HTTPS to iunlockteam.com using the session token issued when you sign in.</p>
+        <p><strong>What data this app uses:</strong> iUnlockTeam connects directly over encrypted HTTPS to iunlockteam.com using the session token issued when you sign in.</p>
         <p><strong>IMEI &amp; Serial inputs:</strong> Device identifiers you enter or scan are transmitted only to execute the diagnostic check service you select. Saved report cards and preferences remain stored locally on your device until you clear them.</p>
         <p><strong>Camera &amp; Photos:</strong> Camera and selected photo access are requested strictly to detect barcodes or printed IMEI/Serial numbers locally when you tap Camera or Photo.</p>
         <p><strong>No third-party ad tracking:</strong> We never sell personal data, embed ad SDKs, or track you across third-party apps.</p>
@@ -588,7 +588,7 @@
     },
 
     vi: {
-      appName: "iUnlock Service",
+      appName: "iUnlockTeam",
       langName: "Tiếng Việt",
       langShort: "VI",
       switchedLangToast: "Đã chuyển sang Tiếng Việt",
@@ -1086,19 +1086,19 @@
       btnClose: "Đóng",
 
       installKicker: "INSTALLER NOW",
-      installTitle: "iUnlock Service",
+      installTitle: "iUnlockTeam",
       installSubBadge: "Cài đặt App · Màn hình chính",
       installSubBadgeIos: "iPhone / iPad · Hồ sơ 1 chạm",
       installSubBadgeAndroid: "Android · Cài đặt Ứng dụng",
       installAndroidBtn: "Cài đặt App Android",
-      installGuidePrompt: "1. Bấm nút Cài đặt bên dưới.\n2. Xác nhận 'Cài đặt' trên hộp thoại hệ thống.\n3. Mở iUnlock Service từ Màn hình chính.",
+      installGuidePrompt: "1. Bấm nút Cài đặt bên dưới.\n2. Xác nhận 'Cài đặt' trên hộp thoại hệ thống.\n3. Mở iUnlockTeam từ Màn hình chính.",
       installGuideIos: "1. Bấm 'Cài đặt vào iPhone (1 chạm)' bên dưới.\n2. Chọn Cho phép → Cài đặt → Đã tải về hồ sơ → Cài đặt.\n3. Hoặc trong Safari: Chia sẻ (⎙) → Thêm vào MH chính.",
       installGuideIosProfile: "1. Bấm 'Cài đặt vào iPhone (1 chạm)' bên dưới.\n2. Chọn Cho phép → Cài đặt → Đã tải về hồ sơ → Cài đặt.\n3. Hoặc trong Safari: Chia sẻ (⎙) → Thêm vào MH chính.",
       installGuideIosInApp: "1. Mở link này bằng trình duyệt Safari (bấm biểu tượng La bàn hoặc copy link sang Safari).\n2. Bấm 'Cài đặt vào iPhone (1 chạm)' hoặc Chia sẻ (⎙) → Thêm vào MH chính.",
       installGuideAndroidInApp: "1. Bấm menu (⋮) ở góc trên phải → chọn 'Mở bằng Chrome / Trình duyệt'.\n2. Bấm 'Cài đặt ngay' hoặc menu (⋮) → 'Cài đặt ứng dụng'.",
       installIosProfileBtn: "Cài đặt vào iPhone (1 chạm)",
       toastIosProfileDownloading: "Đang tải hồ sơ — bấm Cho phép, sau đó vào Cài đặt → Đã tải về hồ sơ → Cài đặt.",
-      installGuideBrowser: "1. Mở menu trình duyệt (⋮ hoặc biểu tượng Cài đặt trên thanh địa chỉ).\n2. Chọn 'Cài đặt ứng dụng' / 'Thêm vào MH chính'.\n3. Mở iUnlock Service từ màn hình chính.",
+      installGuideBrowser: "1. Mở menu trình duyệt (⋮ hoặc biểu tượng Cài đặt trên thanh địa chỉ).\n2. Chọn 'Cài đặt ứng dụng' / 'Thêm vào MH chính'.\n3. Mở iUnlockTeam từ màn hình chính.",
       btnInstallNow: "Cài đặt ngay",
       btnGotIt: "Đã hiểu",
       toastInstalling: "Đang cài đặt ứng dụng...",
@@ -1112,7 +1112,7 @@
       legalPrivKicker: "CHÍNH SÁCH BẢO MẬT",
       legalPrivTitle: "Chính sách bảo mật",
       legalPrivHtml: `
-        <p><strong>Dữ liệu ứng dụng sử dụng:</strong> iUnlock Service kết nối trực tiếp qua HTTPS mã hóa tới iunlockteam.com bằng phiên đăng nhập của bạn.</p>
+        <p><strong>Dữ liệu ứng dụng sử dụng:</strong> iUnlockTeam kết nối trực tiếp qua HTTPS mã hóa tới iunlockteam.com bằng phiên đăng nhập của bạn.</p>
         <p><strong>IMEI &amp; Serial:</strong> Mã thiết bị bạn nhập hoặc quét chỉ được gửi đi để thực hiện đúng dịch vụ kiểm tra bạn chọn. Thẻ báo cáo lưu và tùy chọn được giữ cục bộ trên thiết bị tới khi bạn xóa.</p>
         <p><strong>Camera &amp; Thư viện ảnh:</strong> Quyền máy ảnh và ảnh chỉ dùng cục bộ để đọc mã vạch hoặc chữ số IMEI/Serial khi bạn nhấn Máy ảnh hoặc Chọn ảnh.</p>
         <p><strong>Không theo dõi quảng cáo:</strong> Chúng tôi không bán dữ liệu cá nhân, không nhúng SDK quảng cáo hay theo dõi chéo ứng dụng.</p>

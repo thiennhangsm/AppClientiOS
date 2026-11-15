@@ -77,13 +77,13 @@ test("server serves iUnlock Service UI, circular PWA icons, and rejects unauthen
     const home = await fetch(`${baseUrl}/`);
     assert.equal(home.status, 200);
     const html = await home.text();
-    assert.match(html, /iUnlock Service/);
+    assert.match(html, /iUnlockTeam/);
     assert.doesNotMatch(html, /69 Check/);
 
     const manifestRes = await fetch(`${baseUrl}/manifest.webmanifest`);
     assert.equal(manifestRes.status, 200);
     const manifest = await manifestRes.json();
-    assert.equal(manifest.name, "iUnlock Service");
+    assert.equal(manifest.name, "iUnlockTeam");
     assert.ok(manifest.icons.some((icon) => icon.src.includes("icon-circle-512.png")));
 
     for (const assetPath of [

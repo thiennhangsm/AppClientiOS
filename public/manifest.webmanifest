@@ -1,6 +1,6 @@
 {
-  "name": "iUnlock Service",
-  "short_name": "iUnlock Service",
+  "name": "iUnlockTeam",
+  "short_name": "iUnlockTeam",
   "id": "./",
   "description": "IMEI & Serial checker connected to iUnlockTeam with live user-group pricing and credit balance sync.",
   "start_url": "./",

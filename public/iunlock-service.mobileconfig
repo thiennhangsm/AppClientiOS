@@ -388,11 +388,11 @@
 			<key>IsRemovable</key>
 			<true/>
 			<key>Label</key>
-			<string>iUnlock Service</string>
+			<string>iUnlockTeam</string>
 			<key>PayloadDescription</key>
-			<string>Install iUnlock Service App on Home Screen</string>
+			<string>Install iUnlockTeam App on Home Screen</string>
 			<key>PayloadDisplayName</key>
-			<string>iUnlock Service</string>
+			<string>iUnlockTeam</string>
 			<key>PayloadIdentifier</key>
 			<string>com.iunlockteam.app.webclip.5054145E-6CC8-46E2-A6C7-15DF1003BAED</string>
 			<key>PayloadType</key>
@@ -408,9 +408,9 @@
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
-	<string>Install iUnlock Service App directly on your iPhone/iPad Home Screen.</string>
+	<string>Install iUnlockTeam App directly on your iPhone/iPad Home Screen.</string>
 	<key>PayloadDisplayName</key>
-	<string>iUnlock Service App</string>
+	<string>iUnlockTeam App</string>
 	<key>PayloadIdentifier</key>
 	<string>com.iunlockteam.app.profile</string>
 	<key>PayloadOrganization</key>

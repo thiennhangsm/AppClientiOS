@@ -436,8 +436,15 @@ html.native-app #frame {
 .splash-title {
   margin: 16px 0 8px;
   font-size: clamp(24px, 4vw, 28px);
-  font-weight: 700;
-  letter-spacing: -0.4px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-family: "SF Pro Display", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.brand-accent {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .boot-bar {
   width: 44px;
@@ -519,9 +526,10 @@ html[data-theme="light"] .mark.sm {
   box-shadow: 0 0 0 1px var(--line-strong), 0 4px 10px rgba(20, 28, 64, 0.1);
 }
 .home-brand-title {
-  font-size: 16px;
-  font-weight: 750;
-  letter-spacing: -0.3px;
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-family: "SF Pro Display", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -4450,8 +4458,10 @@ html[data-theme="light"] .slide-drawer {
   min-width: 0;
 }
 .drawer-brand-txt strong {
-  font-size: 14.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  font-family: "SF Pro Display", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.2;
 }
 .drawer-brand-txt small {
