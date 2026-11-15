@@ -1,4 +1,4 @@
-const CACHE_NAME = "iunlock-service-v24";
+const CACHE_NAME = "iunlock-service-v25";
 const OFFLINE_ASSETS = [
   "./",
   "./index.html",
