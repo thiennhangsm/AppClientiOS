@@ -1868,6 +1868,7 @@ html[data-theme="light"] .go.standby {
 }
 .checking-center {
   flex: 1;
+  width: 100%;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -1878,16 +1879,17 @@ html[data-theme="light"] .go.standby {
   align-items: center;
   justify-content: flex-start;
   text-align: center;
-  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 18px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 .checking-stack {
   width: 100%;
-  max-width: 392px;
-  margin: auto 0;
+  max-width: 380px;
+  min-width: 0;
+  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 .checking-top-pill {
   display: inline-flex;
@@ -1920,19 +1922,31 @@ html[data-theme="light"] .go.standby {
 }
 .particle-stage {
   position: relative;
-  width: 220px;
-  height: clamp(146px, 22dvh, 186px);
+  width: 240px;
+  height: clamp(150px, 22dvh, 184px);
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
+.particle-stage::before {
+  content: "";
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 77, 141, 0.22) 0%, rgba(76, 195, 255, 0.12) 48%, transparent 72%);
+  filter: blur(10px);
+  animation: corePulse 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
 .orbit-ring {
   position: absolute;
-  width: 104px;
-  height: 104px;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
-  border: 1px dashed rgba(76, 195, 255, 0.28);
-  animation: spinOrbit 9s linear infinite;
+  border: 1px dashed rgba(76, 195, 255, 0.34);
+  box-shadow: 0 0 22px rgba(76, 195, 255, 0.14);
+  animation: spinOrbit 8s linear infinite;
   pointer-events: none;
 }
 html[data-theme="light"] .orbit-ring {

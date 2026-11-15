@@ -3191,12 +3191,24 @@ async function runBulkCheck(svc, collected) {
   const progFill = $("checkProgFill");
   const progPct = $("checkPct");
   const progLabel = $("checkProgLabel");
+  const steps = $("checkSteps") ? $("checkSteps").querySelectorAll(".step") : [];
+  const setBulkStep = (idx, headline, subline) => {
+    if ($("checkHeadline")) $("checkHeadline").textContent = headline;
+    if ($("checkSubline")) $("checkSubline").textContent = subline;
+    steps.forEach((el, i) => {
+      el.classList.toggle("on", i === idx);
+      el.classList.toggle("done", i < idx);
+    });
+  };
+
   const startedAt = Date.now();
   const elapsedTimer = setInterval(() => {
     if ($("checkElapsed")) $("checkElapsed").textContent = `${((Date.now() - startedAt) / 1000).toFixed(1)}s`;
   }, 120);
 
+  setBulkStep(0, t("headValidating"), t("subValidating"));
   show("checking");
+  if (particlePhone && typeof particlePhone.resize === "function") particlePhone.resize();
 
   const results = new Array(items.length);
   let doneCount = 0;
@@ -3205,10 +3217,13 @@ async function runBulkCheck(svc, collected) {
   const hasSubmitCustom = Object.keys(collected.customInputs || {}).length > 0;
 
   const updateProg = () => {
-    const pct = Math.max(5, Math.min(98, Math.round((doneCount / items.length) * 100)));
+    const pct = Math.max(8, Math.min(96, Math.round((doneCount / items.length) * 100)));
     if (progFill) progFill.style.width = `${pct}%`;
     if (progPct) progPct.textContent = `${pct}%`;
     if (progLabel) progLabel.textContent = t("bulkProgress", { done: doneCount, total: items.length });
+    if (doneCount === 0) {
+      setBulkStep(1, t("headPlacing", { price: formatPrice(totalCost) }), t("subPlacing"));
+    }
   };
   updateProg();
 
@@ -3285,6 +3300,9 @@ async function runBulkCheck(svc, collected) {
 
   try {
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
+    if (progFill) progFill.style.width = "100%";
+    if (progPct) progPct.textContent = "100%";
+    setBulkStep(2, t("headBuilding"), t("subBuilding"));
     save();
     await syncUserProfileAndServices({ force: true }).catch(() => false);
     await syncOrders(true).catch(() => false);
