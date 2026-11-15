@@ -69,6 +69,8 @@ const ICONS = {
   copy: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
   download: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11.5"/><path d="m7.5 11 4.5 4.5L16.5 11"/><path d="M4.5 18.5h15"/></svg>`,
   install: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M12 8v6"/><path d="m9.5 11.8 2.5 2.5 2.5-2.5"/></svg>`,
+  apple: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.52 12.68c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.34-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.46.02-2.82.86-3.57 2.17-1.54 2.66-.4 6.58 1.09 8.74.73 1.05 1.59 2.23 2.72 2.19 1.1-.04 1.52-.7 2.85-.7 1.32 0 1.7.7 2.86.67 1.19-.02 1.94-1.06 2.66-2.12.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.29-.88-2.31-3.48ZM14.35 6.23c.6-.73 1.01-1.74.9-2.75-.87.04-1.93.58-2.55 1.31-.55.64-1.04 1.67-.91 2.66.97.08 1.96-.49 2.56-1.22Z"/></svg>`,
+  android: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.61 7.64 18 5.24a.48.48 0 0 0-.17-.65.48.48 0 0 0-.65.17l-1.42 2.46A8.6 8.6 0 0 0 12 6.45c-1.37 0-2.66.28-3.76.77L6.82 4.76a.48.48 0 0 0-.65-.17.48.48 0 0 0-.17.65l1.39 2.4C5.1 8.88 3.6 11.11 3.44 13.75h17.12c-.16-2.64-1.66-4.87-3.95-6.11ZM9.1 11.4a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7Zm5.8 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7ZM4 14.95v4.3c0 .69.56 1.25 1.25 1.25h13.5c.69 0 1.25-.56 1.25-1.25v-4.3H4Z"/></svg>`,
   refresh: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6l2.5 2.5"/><path d="M20.5 4v4.5H16"/></svg>`,
   trash: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 4h5"/><path d="M7 7v11.5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V7"/></svg>`,
   check: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>`,
@@ -4697,6 +4699,10 @@ function isIosBrowser() {
   return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
 }
 
+function isAndroidBrowser() {
+  return /android/i.test(navigator.userAgent || "");
+}
+
 function isInAppWebView() {
   return /(Telegram|FBAN|FBAV|Zalo|Line|Instagram|MicroMessenger|BytedanceWebview|musical_ly)/i.test(navigator.userAgent || "");
 }
@@ -4730,32 +4736,49 @@ function maybeAutoOpenInstallModal() {
 
 function openInstallModal() {
   const isIos = isIosBrowser();
+  const isAndroid = !isIos && isAndroidBrowser();
   const thirdPartyIos = isIosThirdPartyBrowser();
   const inApp = isInAppWebView();
-  const promptEvent = getDeferredInstallPrompt();
+  const promptEvent = isIos ? null : getDeferredInstallPrompt();
+  const nowBtn = $("installNowBtn");
   const profileLink = $("installProfileLink");
-  if (promptEvent) {
-    $("installNowBtn").hidden = false;
-    $("installNowBtn").textContent = t("btnInstallNow");
-    if (profileLink) profileLink.hidden = true;
-    $("installGuideCopy").textContent = t("installGuidePrompt");
-  } else if (isIos) {
-    $("installNowBtn").hidden = true;
+  const subBadge = $("installSubBadge");
+  if (nowBtn) nowBtn.hidden = true;
+  if (profileLink) profileLink.hidden = true;
+
+  if (isIos) {
+    if (subBadge) subBadge.textContent = t("installSubBadgeIos");
     if (thirdPartyIos) {
-      if (profileLink) profileLink.hidden = true;
       $("installGuideCopy").textContent = t("installGuideIosInApp");
     } else {
       if (profileLink) {
         profileLink.hidden = false;
-        profileLink.textContent = t("installIosProfileBtn");
+        profileLink.innerHTML = `${ICONS.apple}<span>${escapeHtml(t("installIosProfileBtn"))}</span>`;
       }
       $("installGuideCopy").textContent = t("installGuideIosProfile");
     }
+  } else if (isAndroid) {
+    if (subBadge) subBadge.textContent = t("installSubBadgeAndroid");
+    if (promptEvent) {
+      if (nowBtn) {
+        nowBtn.hidden = false;
+        nowBtn.innerHTML = `${ICONS.android}<span>${escapeHtml(t("installAndroidBtn"))}</span>`;
+      }
+      $("installGuideCopy").textContent = t("installGuidePrompt");
+    } else {
+      $("installGuideCopy").textContent = inApp ? t("installGuideAndroidInApp") : t("installGuideBrowser");
+    }
   } else {
-    $("installNowBtn").hidden = true;
-    $("installNowBtn").textContent = t("btnInstallNow");
-    if (profileLink) profileLink.hidden = true;
-    $("installGuideCopy").textContent = inApp ? t("installGuideAndroidInApp") : t("installGuideBrowser");
+    if (subBadge) subBadge.textContent = t("installSubBadge");
+    if (promptEvent) {
+      if (nowBtn) {
+        nowBtn.hidden = false;
+        nowBtn.innerHTML = `${ICONS.install}<span>${escapeHtml(t("btnInstallNow"))}</span>`;
+      }
+      $("installGuideCopy").textContent = t("installGuidePrompt");
+    } else {
+      $("installGuideCopy").textContent = t("installGuideBrowser");
+    }
   }
   $("installModal").classList.add("on");
 }
@@ -4815,7 +4838,7 @@ async function boot() {
   setIcon("drawerLangIco", ICONS.globe);
   setIcon("drawerUtilIco", ICONS.order);
   setIcon("drawerGuideIco", ICONS.spark);
-  setIcon("drawerInstallIco", ICONS.install);
+  setIcon("drawerInstallIco", isIosBrowser() ? ICONS.apple : isAndroidBrowser() ? ICONS.android : ICONS.install);
   setIcon("drawerPrivacyIco", ICONS.lock);
   setIcon("drawerTermsIco", ICONS.info);
   setIcon("drawerLogoutIco", ICONS.logout);
