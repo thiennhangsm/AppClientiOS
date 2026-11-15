@@ -158,13 +158,18 @@
 
   <!-- 2. Home: User Group Pricing + Credit Check -->
   <section class="screen" id="home">
-    <div class="top">
-      <button type="button" class="icon-btn menu-btn" id="homeMenuBtn" aria-label="Open menu"></button>
-      <span class="top-cam-spacer" aria-hidden="true"></span>
-      <button type="button" class="chip chip-btn mini-live-chip" id="topAccountChip" title="Account &amp; Credit Summary">
-        <i class="dot online"></i>
-        <span class="chip-text" id="topAccountText">LIVE</span>
-      </button>
+    <div class="top home-top">
+      <div class="home-brand-pill" id="homeBrandPill">
+        <div class="mark mark-circle sm" id="homeMark"></div>
+        <span class="home-brand-title">iUnlock Service</span>
+      </div>
+      <div class="home-top-right">
+        <button type="button" class="icon-btn notif-bell-btn" id="homeNotifBtn" aria-label="Notifications" title="Notifications">
+          <span class="notif-bell-ico" id="homeNotifIco" aria-hidden="true"></span>
+          <span class="notif-badge" id="notifBadge" hidden>0</span>
+        </button>
+        <button type="button" class="icon-btn menu-btn" id="homeMenuBtn" aria-label="Open menu"></button>
+      </div>
     </div>
     <div class="banner" id="banner" role="alert">
       <span class="banner-ico" id="bannerIco" aria-hidden="true"></span>
@@ -173,14 +178,11 @@
       <button type="button" class="banner-close" id="bannerClose" aria-label="Dismiss"></button>
     </div>
     <div class="home-main">
-      <div class="hero home-hero">
-        <div class="hero-aura">
-          <div class="mark mark-circle" id="homeMark"></div>
-        </div>
-        <h1>iUnlock Service</h1>
-      </div>
-
       <div class="wallet-strip" id="walletStrip" role="button" tabindex="0" aria-label="Account and credit">
+        <span class="avatar-status-wrap">
+          <span class="user-avatar sm" id="homeUserAvatar" aria-hidden="true">U</span>
+          <i class="avatar-online-dot" id="homeOnlineDot" aria-hidden="true"></i>
+        </span>
         <div class="wallet-meta">
           <div class="wallet-top-row">
             <span class="tier-pill" id="tierPill">USER</span>
@@ -223,7 +225,7 @@
       <div class="home-bottom">
         <button type="button" class="hist-fab" id="openHistory"><span class="fab-ico" id="histFabIco"></span><span id="openHistoryLabel">Orders</span><span class="hist-badge" id="histFabBadge" hidden>0</span></button>
         <button type="button" class="hist-fab subtle" id="quickPasteBtn"><span class="fab-ico" id="pasteFabIco"></span><span id="quickPasteLabel">Parse</span></button>
-        <button type="button" class="hist-fab subtle" id="installAppFab" hidden><span class="fab-ico" id="installFabIco"></span><span id="installAppFabLabel">Instant App</span></button>
+        <button type="button" class="hist-fab deposit" id="depositBtn"><span class="fab-ico" id="depositFabIco"></span><span id="depositBtnLabel">Add Funds</span></button>
       </div>
     </div>
   </section>
@@ -298,19 +300,18 @@
 
       <div class="handoff-box" id="handoffPanel">
         <div class="handoff-head">
-          <h3 id="handTitle" style="margin:0">Raw Report</h3>
-          <p class="muted" id="handCopy" style="margin:2px 0 0"></p>
-        </div>
-        <div class="handoff-btns" id="handoffBtnsRow">
-          <button type="button" class="go" id="pollLiveBtn" style="margin:0">Refresh Status</button>
-          <button type="button" class="ghost" id="pasteClipBtn" style="margin:0">Paste Clipboard</button>
+          <h3 id="handTitle">Report Parser</h3>
+          <p class="muted" id="handCopy"></p>
         </div>
         <div class="sample-strip" id="sampleStrip">
-          <span class="group-label" id="sampleStripLabel" style="margin:0">SAMPLES</span>
+          <span class="group-label" id="sampleStripLabel">SAMPLES</span>
           <div class="sample-pills" id="samplePills"></div>
         </div>
-        <textarea class="paste" id="pasteBox" placeholder="Paste raw report text, HTML, or JSON..." style="margin-top:8px"></textarea>
-        <button type="button" class="ghost" id="saveReport" style="width:100%; margin-top:8px">Parse &amp; Save</button>
+        <textarea class="paste" id="pasteBox" placeholder="Paste raw report text, HTML, or JSON..."></textarea>
+        <div class="handoff-btns" id="handoffBtnsRow">
+          <button type="button" class="ghost" id="pasteClipBtn">Paste Clipboard</button>
+          <button type="button" class="go" id="saveReport">Parse &amp; Save</button>
+        </div>
       </div>
     </div>
   </section>
@@ -412,38 +413,138 @@
         <span class="chip mini-pill" id="sheetPricingNote">@account · $0.00</span>
       </div>
       <input class="search" id="filter" placeholder="Search services...">
-      <div class="cat-tabs" id="catTabs"></div>
+      <div class="cat-tabs-wrap" id="catTabsWrap">
+        <button type="button" class="cat-nav-btn prev" id="catPrevBtn" aria-label="Scroll groups left" hidden>‹</button>
+        <div class="cat-tabs" id="catTabs" role="tablist" aria-label="Service categories"></div>
+        <button type="button" class="cat-nav-btn next" id="catNextBtn" aria-label="Scroll groups right" hidden>›</button>
+      </div>
       <div id="catalog"></div>
     </div>
   </div>
 
   <!-- Account Modal (Apple 3.1.1 & 5.1.1 Compliant: No External Payment Links + Account Deletion Option) -->
   <div class="modal-bg" id="accountModal">
-    <div class="modal">
+    <div class="modal acct-modal">
       <div class="grab"></div>
       <div class="sheet-head"><span class="kicker" id="accModalKicker"><b>◆</b> ACCOUNT</span><button type="button" class="icon-btn" id="accountClose" aria-label="Close"></button></div>
-      <h2 id="accountModalTitle" style="margin:6px 0 8px">iUnlockTeam Account</h2>
-      <div class="kv"><span id="accLblUser">Username</span><b id="accUser">-</b></div>
-      <div class="kv"><span id="accLblTier">Tier</span><b id="accRole">User</b></div>
-      <div class="kv"><span id="accLblCredit">Credit</span><b id="accBalance" class="good">$0.00</b></div>
-      <div class="kv"><span id="accLblServices">Services</span><b id="accSvcCount">0</b></div>
-      <details class="api-keys-details" id="accApiKeysDetails">
-        <summary id="accApiSummary">API Keys · PHP Check / DHRU Server</summary>
+      <div class="acct-hero">
+        <div class="user-avatar lg" id="accModalAvatar" aria-hidden="true">U</div>
+        <div class="acct-hero-meta">
+          <h2 class="acct-modal-title" id="accountModalTitle">iUnlockTeam Account</h2>
+          <p class="acct-hero-sub" id="accModalSub">@account</p>
+        </div>
+      </div>
+
+      <div class="acct-summary-table" id="accSummaryTable">
+        <div class="acct-cell">
+          <span class="acct-cell-lbl" id="accLblUser">Username</span>
+          <b class="acct-cell-val" id="accUser">-</b>
+        </div>
+        <div class="acct-cell">
+          <span class="acct-cell-lbl" id="accLblTier">Tier</span>
+          <b class="acct-cell-val" id="accRole">User</b>
+        </div>
+        <div class="acct-cell">
+          <span class="acct-cell-lbl" id="accLblCredit">Credit</span>
+          <b class="acct-cell-val good" id="accBalance">$0.00</b>
+        </div>
+        <div class="acct-cell">
+          <span class="acct-cell-lbl" id="accLblServices">Services</span>
+          <b class="acct-cell-val" id="accSvcCount">0</b>
+        </div>
+      </div>
+
+      <details class="api-keys-details" id="accApiKeysDetails" open>
+        <summary id="accApiSummary">API Keys · PHP / DHRU</summary>
         <div class="api-keys-body">
-          <label class="svc-field-label" id="accLblPhpKey" for="accPhpKeyInput">PHP API Key (Check services)</label>
-          <div class="field api-key-field">
-            <input id="accPhpKeyInput" type="text" placeholder="Auto-synced or enter PHP key" autocomplete="off" spellcheck="false">
+          <div class="acct-api-list">
+            <div class="acct-api-row" id="accPhpRow">
+              <div class="acct-api-info">
+                <label class="acct-api-lbl" id="accLblPhpKey" for="accPhpKeyInput">PHP API</label>
+                <input class="acct-api-input" id="accPhpKeyInput" type="text" readonly tabindex="-1" aria-readonly="true" placeholder="Auto-synced PHP API key" autocomplete="off" spellcheck="false">
+              </div>
+              <button type="button" class="acct-key-chg-btn" id="accPhpChangeBtn" aria-label="Change PHP API key" title="Change key"></button>
+            </div>
+            <div class="acct-api-row" id="accDhruRow">
+              <div class="acct-api-info">
+                <label class="acct-api-lbl" id="accLblDhruKey" for="accDhruKeyInput">DHRU API</label>
+                <input class="acct-api-input" id="accDhruKeyInput" type="text" readonly tabindex="-1" aria-readonly="true" placeholder="Auto-synced DHRU API key" autocomplete="off" spellcheck="false">
+              </div>
+              <button type="button" class="acct-key-chg-btn" id="accDhruChangeBtn" aria-label="Change DHRU API key" title="Change key"></button>
+            </div>
           </div>
-          <label class="svc-field-label" id="accLblDhruKey" for="accDhruKeyInput" style="margin-top:7px">DHRU API Key (Server / Remote)</label>
-          <div class="field api-key-field">
-            <input id="accDhruKeyInput" type="text" placeholder="Enter DHRU key if separate" autocomplete="off" spellcheck="false">
+          <div class="acct-api-actions" id="accApiActionBar" hidden>
+            <button type="button" class="ghost sm-api-cancel" id="accCancelKeysBtn">Cancel</button>
+            <button type="button" class="go sm-api-save" id="accSaveKeysBtn">Save &amp; Sync</button>
           </div>
-          <button type="button" class="ghost sm-api-save" id="accSaveKeysBtn">Save Keys &amp; Sync</button>
         </div>
       </details>
-      <button type="button" class="ghost" id="accountRefreshBtn" style="width:100%;margin-top:10px">Sync Prices &amp; Credit</button>
-      <button type="button" class="go" id="accountLogoutBtn" style="margin-top:8px">Sign Out</button>
-      <button type="button" class="ghost danger-ghost" id="accountDeleteBtn" style="width:100%;margin-top:8px">Delete Account &amp; Data</button>
+
+      <div class="acct-actions-row">
+        <button type="button" class="ghost acct-sync-btn" id="accountRefreshBtn">Sync Prices &amp; Credit</button>
+        <button type="button" class="go acct-logout-btn" id="accountLogoutBtn">Sign Out</button>
+      </div>
+      <button type="button" class="ghost danger-ghost acct-del-btn" id="accountDeleteBtn">Delete Account &amp; Data</button>
+    </div>
+  </div>
+
+  <!-- Add Funds / Top-Up Modal -->
+  <div class="modal-bg" id="depositModal">
+    <div class="modal deposit-modal">
+      <div class="grab"></div>
+      <div class="sheet-head">
+        <span class="kicker" id="depKicker"><b>◆</b> ADD FUNDS</span>
+        <button type="button" class="icon-btn" id="depositClose" aria-label="Close"></button>
+      </div>
+      <div class="dep-head-row">
+        <h2 class="dep-title" id="depModalTitle">Top Up Balance</h2>
+        <span class="dep-bal-chip" id="depBalChip">$0.00</span>
+      </div>
+
+      <div id="depositFormView">
+        <div class="dep-sec-lbl" id="depSelectMethodLbl">PAYMENT METHOD</div>
+        <div id="depositGwState" class="dep-loading" hidden></div>
+        <div id="depositGwList" class="dep-gw-list"></div>
+
+        <div id="depositAmountWrap">
+          <div class="dep-sec-row">
+            <label class="dep-sec-lbl" id="depAmountLbl" for="depositAmountInput">AMOUNT (USD)</label>
+            <span class="dep-limit-hint" id="depLimitHint"></span>
+          </div>
+          <div class="dep-presets" id="depositPresets">
+            <button type="button" class="dep-preset" data-amt="5">$5</button>
+            <button type="button" class="dep-preset" data-amt="10">$10</button>
+            <button type="button" class="dep-preset" data-amt="20">$20</button>
+            <button type="button" class="dep-preset" data-amt="50">$50</button>
+            <button type="button" class="dep-preset" data-amt="100">$100</button>
+          </div>
+          <div class="field dep-amt-field">
+            <span class="dep-usd-prefix">$</span>
+            <input type="number" id="depositAmountInput" inputmode="decimal" min="1" step="any" placeholder="Enter USD amount" autocomplete="off">
+          </div>
+          <div class="dep-err" id="depositFormErr" hidden></div>
+          <button type="button" class="go dep-create-btn" id="depositCreateBtn">Create Top-Up Order</button>
+        </div>
+      </div>
+
+      <div id="depositOrderView" hidden>
+        <div class="dep-status-bar" id="depositStatusBar">
+          <span class="dep-status-dot"></span>
+          <span id="depositStatusText">Waiting for payment transfer...</span>
+        </div>
+
+        <div class="dep-qr-card" id="depositQrWrap" hidden>
+          <img id="depositQrImg" alt="Payment QR" loading="eager">
+          <p class="dep-qr-hint" id="depositQrHint"></p>
+        </div>
+
+        <div class="dep-detail-card" id="depositDetailsCard"></div>
+
+        <div class="dep-order-actions">
+          <button type="button" class="go dep-check-btn" id="depositCheckBtn">Check Payment Status</button>
+          <button type="button" class="ghost dep-new-btn" id="depositNewBtn">New Top-Up</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -506,6 +607,31 @@
       <p class="muted" id="installGuideCopy" style="line-height:1.5;font-size:13px"></p>
       <button type="button" class="go ready" id="installNowBtn" hidden style="margin-top:12px">Install Instant App</button>
       <button type="button" class="ghost" id="installOkBtn" style="width:100%;margin-top:8px">Got it</button>
+    </div>
+  </div>
+
+  <!-- Notification List Modal -->
+  <div class="modal-bg" id="notifModal">
+    <div class="modal notif-modal">
+      <div class="grab"></div>
+      <div class="modal-head notif-modal-head">
+        <div class="notif-head-title-wrap">
+          <span class="notif-head-ico" id="notifModalHeadIco" aria-hidden="true"></span>
+          <h2 id="notifModalTitle">Notifications</h2>
+        </div>
+        <div class="notif-head-actions">
+          <button type="button" class="link-btn notif-mark-all-btn" id="notifMarkAllBtn">Mark read</button>
+          <button type="button" class="icon-btn notif-modal-close" id="notifModalClose" aria-label="Close"></button>
+        </div>
+      </div>
+      <div class="notif-list-body" id="notifListBody">
+        <div class="notif-items" id="notifItems"></div>
+        <div class="notif-empty" id="notifEmpty" hidden>
+          <span class="notif-empty-ico" id="notifEmptyIco" aria-hidden="true"></span>
+          <h3 id="notifEmptyTitle">No notifications yet</h3>
+          <p class="muted" id="notifEmptyDesc">System announcements, promo alerts, and service updates will appear here.</p>
+        </div>
+      </div>
     </div>
   </div>
 

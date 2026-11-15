@@ -1,4 +1,4 @@
-const CACHE_NAME = "iunlock-service-v7";
+const CACHE_NAME = "iunlock-service-v20";
 const OFFLINE_ASSETS = [
   "/",
   "/index.html",
@@ -11,6 +11,12 @@ const OFFLINE_ASSETS = [
   "/js/biometric.js",
   "/js/effects.js",
   "/js/app.js",
+  "/assets/logo-circle-dark.png",
+  "/assets/logo-circle-light.png",
+  "/assets/logo-mark.png",
+  "/assets/icon-circle-192.png",
+  "/assets/favicon-32.png",
+  "/assets/apple-touch-icon.png",
   "/vendor/zxing.min.js",
   "/vendor/tesseract.min.js",
   "/vendor/worker.min.js",
@@ -45,7 +51,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(req));
     return;
   }
-  if (url.pathname.startsWith("/vendor/")) {
+  if (url.pathname.startsWith("/vendor/") || url.pathname.startsWith("/assets/")) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

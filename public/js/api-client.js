@@ -276,12 +276,15 @@
     return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
   }
 
-  function mergeHybridServices({ phpRaw, dhruRaw, desktopRaw }) {
+  function mergeHybridServices({ phpRaw, dhruRaw, desktopRaw, desktopOk = false }) {
     const desktopRows = Array.isArray(desktopRaw)
       ? desktopRaw
       : desktopRaw && typeof desktopRaw === "object"
         ? Object.values(desktopRaw)
         : [];
+    if (desktopOk && desktopRows.length === 0) {
+      return { flat: [], groups: [] };
+    }
     const phpRows = Array.isArray(phpRaw)
       ? phpRaw
       : phpRaw && typeof phpRaw === "object"
@@ -289,15 +292,15 @@
         : [];
 
     const desktopById = new Map();
-    const desktopByRef = new Map();
     const desktopByName = new Map();
+    const hasAppExplicitFilter =
+      Boolean(desktopOk) ||
+      desktopRows.some((d) => d && (d.app_service_enabled === true || d.app_service_enabled === false));
     for (const d of desktopRows) {
       if (!d || typeof d !== "object") continue;
       const did = Number(d.service_id || d.id || 0);
-      const dref = Number(d.referenceid || 0);
       const dname = normalizeSvcName(d.name || d.title);
       if (did) desktopById.set(did, d);
-      if (dref) desktopByRef.set(dref, d);
       if (dname && !desktopByName.has(dname)) desktopByName.set(dname, d);
     }
 
@@ -323,8 +326,13 @@
       const name = String(row.name || row.title || "").trim();
       if (!code || !name) continue;
       const nameNorm = normalizeSvcName(name);
-      const desktopMeta =
-        desktopById.get(code) || desktopByRef.get(code) || desktopByName.get(nameNorm) || null;
+      const desktopMeta = desktopById.get(code) || desktopByName.get(nameNorm) || null;
+      if (desktopMeta && desktopMeta.app_service_enabled === false) {
+        continue;
+      }
+      if (hasAppExplicitFilter && !desktopMeta) {
+        continue;
+      }
       const isRented = Boolean(row.is_rented || (desktopMeta && desktopMeta.is_rented));
       const rawPrice = isRented ? 0 : Number(row.price ?? (desktopMeta && desktopMeta.price) ?? 0);
       const safePrice = Number.isFinite(rawPrice) ? Math.max(0, rawPrice) : 0;
@@ -405,8 +413,13 @@
           continue;
         }
 
-        const desktopMeta =
-          desktopById.get(sid) || desktopByRef.get(sid) || desktopByName.get(nameNorm) || null;
+        const desktopMeta = desktopById.get(sid) || desktopByName.get(nameNorm) || null;
+        if (desktopMeta && desktopMeta.app_service_enabled === false) {
+          continue;
+        }
+        if (hasAppExplicitFilter && !desktopMeta) {
+          continue;
+        }
         const rawPrice = Number(s.CREDIT ?? s.price ?? (desktopMeta && desktopMeta.price) ?? 0);
         const safePrice = Number.isFinite(rawPrice) ? Math.max(0, rawPrice) : 0;
         const delivery = String(s.TIME || (desktopMeta && (desktopMeta.time || desktopMeta.delivery_time)) || "Instant").trim();
@@ -443,13 +456,14 @@
       }
     }
 
-    // 3. Fill any remaining Desktop services when DHRU or PHP list wasn't available
+    // 3. Fill any remaining Desktop services (e.g. when DHRU/PHP list omitted them or wasn't available)
     const haveDhru = dhruBuckets.length > 0;
     const havePhp = phpRows.length > 0;
-    if (!havePhp || !haveDhru) {
+    if (desktopOk || !havePhp || !haveDhru) {
       const lookup = phpRaw ? buildGetlistPriceLookup(phpRaw) : null;
       for (const row of desktopRows) {
         if (!row || typeof row !== "object") continue;
+        if (row.app_service_enabled === false) continue;
         const id = Number(row.service_id || row.id || row.service || 0);
         const name = String(row.name || row.title || "").trim();
         if (!id || !name) continue;
@@ -620,8 +634,8 @@
     return { status: resp.status, data };
   }
 
-  async function postLocalProxy(path, payload) {
-    return requestJson(path, { method: "POST", body: payload });
+  async function postLocalProxy(path, payload, timeoutMs = 15000) {
+    return requestJson(path, { method: "POST", body: payload, timeoutMs });
   }
 
   async function login(serverBase, { username, password }) {
@@ -818,6 +832,7 @@
       phpRaw: phpOk ? phpRaw : null,
       dhruRaw: dhruOk ? dhruResp.data : null,
       desktopRaw,
+      desktopOk,
     });
     if (!normalized.flat.length) {
       const failedResp = [desktopResp, getlistResp, dhruResp].find((r) => r && r.status >= 400);
@@ -867,6 +882,26 @@
       };
     }
     return { status: 200, data: { success: true, orders: normalizeOrders(resp.data.data) } };
+  }
+
+  async function notifications(serverBase, token) {
+    if (shouldUseLocalProxy()) {
+      return postLocalProxy("/api/account/notifications", { serverBase, token });
+    }
+    const base = normalizeBase(serverBase);
+    const headers = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const resp = await requestJson(`${base}/api/desktop/notifications`, {
+      method: "GET",
+      headers,
+    });
+    if (!resp.data || !resp.data.success || !Array.isArray(resp.data.data)) {
+      return {
+        status: resp.status >= 400 ? resp.status : 502,
+        data: resp.data || { success: false, message: "Unable to read notifications", data: [] },
+      };
+    }
+    return { status: 200, data: resp.data };
   }
 
   async function placeCheck(serverBase, payload) {
@@ -1234,6 +1269,311 @@
     });
   }
 
+  function md5Hex(str) {
+    const utf8 = unescape(encodeURIComponent(String(str || "")));
+    const n = utf8.length;
+    const words = [];
+    for (let i = 0; i < n; i++) {
+      words[i >> 2] = (words[i >> 2] || 0) | ((utf8.charCodeAt(i) & 0xff) << ((i % 4) * 8));
+    }
+    words[n >> 2] = (words[n >> 2] || 0) | (0x80 << ((n % 4) * 8));
+    const wordLen = (((n + 8) >> 6) + 1) * 16;
+    while (words.length < wordLen) words.push(0);
+    words[wordLen - 2] = n * 8;
+
+    const S = [
+      7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+      5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+      4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+      6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+    ];
+    const K = [];
+    for (let i = 0; i < 64; i++) {
+      K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0;
+    }
+
+    let a0 = 0x67452301;
+    let b0 = 0xefcdab89;
+    let c0 = 0x98badcfe;
+    let d0 = 0x10325476;
+
+    for (let i = 0; i < words.length; i += 16) {
+      let A = a0;
+      let B = b0;
+      let C = c0;
+      let D = d0;
+      for (let j = 0; j < 64; j++) {
+        let F;
+        let g;
+        if (j < 16) {
+          F = (B & C) | (~B & D);
+          g = j;
+        } else if (j < 32) {
+          F = (D & B) | (~D & C);
+          g = (5 * j + 1) % 16;
+        } else if (j < 48) {
+          F = B ^ C ^ D;
+          g = (3 * j + 5) % 16;
+        } else {
+          F = C ^ (B | ~D);
+          g = (7 * j) % 16;
+        }
+        const sum = (A + F + K[j] + (words[i + g] >>> 0)) >>> 0;
+        A = D;
+        D = C;
+        C = B;
+        B = (B + ((sum << S[j]) | (sum >>> (32 - S[j])))) >>> 0;
+      }
+      a0 = (a0 + A) >>> 0;
+      b0 = (b0 + B) >>> 0;
+      c0 = (c0 + C) >>> 0;
+      d0 = (d0 + D) >>> 0;
+    }
+
+    const toHex = (val) => {
+      let out = "";
+      for (let i = 0; i < 4; i++) {
+        out += ((val >>> (i * 8)) & 0xff).toString(16).padStart(2, "0");
+      }
+      return out;
+    };
+    return toHex(a0) + toHex(b0) + toHex(c0) + toHex(d0);
+  }
+
+  function resolveAvatarUrl(serverBase, rawUrl) {
+    const clean = String(rawUrl || "").trim();
+    if (!clean || clean === "null" || clean === "undefined") return "";
+    if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(clean)) return clean;
+    if (/^https?:\/\//i.test(clean)) return clean;
+    if (/^(?:javascript|vbscript|data):/i.test(clean)) return "";
+    const base = normalizeBase(serverBase);
+    return `${base}/${clean.replace(/^\/+/, "")}`;
+  }
+
+  function buildFallbackAvatarUrl(serverBase, { email, username, name } = {}) {
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (cleanEmail) {
+      return `https://www.gravatar.com/avatar/${md5Hex(cleanEmail)}?s=200&d=identicon`;
+    }
+    const label = String(username || name || "").trim();
+    if (label) {
+      return `https://ui-avatars.com/api/?name=${encodeURIComponent(label)}&background=252d3d&color=f59e0b&bold=true`;
+    }
+    return "";
+  }
+
+  async function avatar(serverBase, { token, identifier, email, username, name } = {}) {
+    const cleanIdent = String(identifier || username || email || "").trim();
+    const base = normalizeBase(serverBase);
+    if (!cleanIdent) {
+      return { status: 400, data: { success: false, avatar_url: "" } };
+    }
+    if (shouldUseLocalProxy()) {
+      return postLocalProxy("/api/account/avatar", {
+        serverBase: base,
+        token,
+        identifier: cleanIdent,
+        email: String(email || "").trim(),
+        username: String(username || "").trim(),
+        name: String(name || "").trim(),
+      });
+    }
+
+    const qs = `identifier=${encodeURIComponent(cleanIdent)}`;
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+    try {
+      const deskResp = await requestJson(`${base}/api/desktop/avatar?${qs}`, {
+        method: "GET",
+        headers: authHeaders,
+        timeoutMs: 5000,
+      });
+      if (deskResp && deskResp.status < 400 && deskResp.data && deskResp.data.success && deskResp.data.avatar_url) {
+        return {
+          status: 200,
+          data: {
+            success: true,
+            avatar_url: resolveAvatarUrl(base, deskResp.data.avatar_url),
+            source: "desktop-api",
+          },
+        };
+      }
+    } catch (e) {}
+
+    try {
+      const webResp = await requestJson(`${base}/auth/avatar?${qs}`, {
+        method: "GET",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        timeoutMs: 5000,
+      });
+      if (webResp && webResp.status < 400 && webResp.data && webResp.data.success && webResp.data.avatar_url) {
+        return {
+          status: 200,
+          data: {
+            success: true,
+            avatar_url: resolveAvatarUrl(base, webResp.data.avatar_url),
+            source: "auth-avatar",
+          },
+        };
+      }
+    } catch (e) {}
+
+    const fallbackUrl = buildFallbackAvatarUrl(base, { email, username: username || cleanIdent, name });
+    return {
+      status: fallbackUrl ? 200 : 404,
+      data: {
+        success: Boolean(fallbackUrl),
+        avatar_url: fallbackUrl,
+        fallback: true,
+        source: email ? "gravatar" : "ui-avatars",
+      },
+    };
+  }
+
+  async function depositGateways(serverBase, opts = {}) {
+    const cleanToken = typeof opts === "string" ? opts.trim() : String((opts && opts.token) || "").trim();
+    if (!cleanToken) {
+      return { status: 401, data: { success: false, message: "Missing session token" } };
+    }
+    if (shouldUseLocalProxy()) {
+      return postLocalProxy("/api/deposit/gateways", { serverBase, token: cleanToken });
+    }
+    const base = normalizeBase(serverBase);
+    return requestJson(`${base}/api/desktop/gateways`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${cleanToken}` },
+      timeoutMs: 10000,
+    });
+  }
+
+  async function createDeposit(serverBase, { token, amount, gateway } = {}) {
+    const cleanToken = String(token || "").trim();
+    if (!cleanToken) {
+      return { status: 401, data: { success: false, message: "Missing session token" } };
+    }
+    const cleanAmount = Number(amount);
+    const cleanGateway = String(gateway || "").trim();
+    if (!Number.isFinite(cleanAmount) || cleanAmount <= 0 || !cleanGateway) {
+      return { status: 400, data: { success: false, message: "Valid amount and gateway are required" } };
+    }
+    const resp = shouldUseLocalProxy()
+      ? await postLocalProxy(
+          "/api/deposit/create",
+          {
+            serverBase,
+            token: cleanToken,
+            amount: cleanAmount,
+            gateway: cleanGateway,
+          },
+          25000,
+        )
+      : await requestJson(`${normalizeBase(serverBase)}/api/desktop/deposit/create`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${cleanToken}` },
+          body: { amount: cleanAmount, gateway: cleanGateway },
+          timeoutMs: 25000,
+        });
+    if (resp && resp.data && typeof resp.data === "object" && "redirect_url" in resp.data) {
+      const cleanData = Object.assign({}, resp.data);
+      delete cleanData.redirect_url;
+      return { status: resp.status, data: cleanData };
+    }
+    return resp;
+  }
+
+  async function depositStatus(serverBase, { token, invoiceId } = {}) {
+    const cleanToken = String(token || "").trim();
+    if (!cleanToken) {
+      return { status: 401, data: { success: false, message: "Missing session token" } };
+    }
+    const cleanId = String(invoiceId || "").trim();
+    if (!cleanId) {
+      return { status: 400, data: { success: false, message: "Missing invoice ID" } };
+    }
+    if (shouldUseLocalProxy()) {
+      return postLocalProxy("/api/deposit/status", {
+        serverBase,
+        token: cleanToken,
+        invoiceId: cleanId,
+      });
+    }
+    const base = normalizeBase(serverBase);
+    return requestJson(`${base}/api/desktop/deposit/status/${encodeURIComponent(cleanId)}`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${cleanToken}` },
+      timeoutMs: 8000,
+    });
+  }
+
+  function streamDepositStatus(serverBase, { token, invoiceId, onEvent, onEnd } = {}) {
+    const cleanToken = String(token || "").trim();
+    const cleanId = String(invoiceId || "").trim();
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    if (!cleanToken || !cleanId || typeof fetch !== "function") {
+      return { abort() {} };
+    }
+    const useProxy = shouldUseLocalProxy();
+    const url = useProxy
+      ? "/api/deposit/stream"
+      : `${normalizeBase(serverBase)}/api/desktop/deposit/stream/${encodeURIComponent(cleanId)}`;
+    const init = useProxy
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+          body: JSON.stringify({ serverBase, token: cleanToken, invoiceId: cleanId }),
+          signal: ctrl ? ctrl.signal : undefined,
+        }
+      : {
+          method: "GET",
+          headers: { Authorization: `Bearer ${cleanToken}`, Accept: "text/event-stream" },
+          signal: ctrl ? ctrl.signal : undefined,
+        };
+
+    fetch(url, init)
+      .then(async (resp) => {
+        const ctype = String(resp.headers.get("content-type") || "").toLowerCase();
+        if (!resp.ok || !resp.body || !ctype.includes("text/event-stream")) {
+          if (typeof onEnd === "function") onEnd(resp.status);
+          return;
+        }
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buf = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+          let idx;
+          while ((idx = buf.indexOf("\n\n")) >= 0) {
+            const frame = buf.slice(0, idx);
+            buf = buf.slice(idx + 2);
+            let evName = "message";
+            const dataLines = [];
+            for (const line of frame.split("\n")) {
+              if (line.startsWith("event:")) evName = line.slice(6).trim();
+              else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+            }
+            if (dataLines.length && typeof onEvent === "function") {
+              try {
+                onEvent(evName, JSON.parse(dataLines.join("\n")));
+              } catch (e) {}
+            }
+          }
+        }
+        if (typeof onEnd === "function") onEnd(200);
+      })
+      .catch(() => {
+        if (typeof onEnd === "function") onEnd(0);
+      });
+
+    return {
+      abort() {
+        try {
+          if (ctrl) ctrl.abort();
+        } catch (e) {}
+      },
+    };
+  }
+
   return {
     PRODUCTION_BASE,
     normalizeBase,
@@ -1247,14 +1587,23 @@
     extractDhruErrorMessage,
     isAccessDenialError,
     buildDhruParametersXml,
+    md5Hex,
+    resolveAvatarUrl,
+    buildFallbackAvatarUrl,
     login,
     verifyOtp,
     registerRequest,
     registerVerify,
     logout,
     me,
+    avatar,
+    depositGateways,
+    createDeposit,
+    depositStatus,
+    streamDepositStatus,
     services,
     orders,
+    notifications,
     placeCheck,
     pollOrder,
     biometricChallenge,

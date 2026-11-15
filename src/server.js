@@ -13,6 +13,8 @@ const {
   extractDhruErrorMessage,
   isAccessDenialError,
   buildDhruParametersXml,
+  resolveAvatarUrl,
+  buildFallbackAvatarUrl,
 } = require("../public/js/api-client");
 
 const FIXED_HOST = "127.0.0.1";
@@ -172,7 +174,8 @@ function requestRemoteJson(targetUrl, options = {}) {
       }
     );
     req.on("error", reject);
-    req.setTimeout(15000, () => req.destroy(new Error("Upstream request timed out")));
+    const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 20000;
+    req.setTimeout(timeoutMs, () => req.destroy(new Error("Upstream request timed out")));
     if (payload !== null) req.write(payload);
     req.end();
   });
@@ -363,8 +366,9 @@ async function handleApi(req, res, url, remote = requestRemoteJson) {
       phpRaw: phpOk ? phpRaw : null,
       dhruRaw: dhruOk ? dhruResp.data : null,
       desktopRaw,
+      desktopOk,
     });
-    if (!normalized.flat.length) {
+    if (!desktopOk && !normalized.flat.length) {
       const failedResp = [desktopResp, getlistResp, dhruResp].find((r) => r && r.status >= 400);
       if (failedResp) {
         sendJson(
@@ -791,6 +795,61 @@ async function handleApi(req, res, url, remote = requestRemoteJson) {
     return true;
   }
 
+  if (url.pathname === "/api/account/avatar" && (req.method === "POST" || req.method === "GET")) {
+    const body = req.method === "POST" ? await readJsonBody(req) : {};
+    const base = resolveAllowedBase(body.serverBase || url.searchParams.get("serverBase"));
+    const token = String(body.token || "").trim();
+    const ident = String(body.identifier || url.searchParams.get("identifier") || body.username || body.email || "").trim();
+    const email = String(body.email || url.searchParams.get("email") || "").trim();
+    const username = String(body.username || url.searchParams.get("username") || "").trim();
+    const name = String(body.name || "").trim();
+
+    if (!ident) {
+      sendJson(res, 400, { success: false, message: "Missing identifier" });
+      return true;
+    }
+
+    const qs = `identifier=${encodeURIComponent(ident)}`;
+    try {
+      const deskResp = await remote(`${base}/api/desktop/avatar?${qs}`, {
+        method: "GET",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (deskResp && deskResp.status < 400 && deskResp.data && deskResp.data.success && deskResp.data.avatar_url) {
+        sendJson(res, 200, {
+          success: true,
+          avatar_url: resolveAvatarUrl(base, deskResp.data.avatar_url),
+          source: "desktop-api",
+        });
+        return true;
+      }
+    } catch (e) {}
+
+    try {
+      const webResp = await remote(`${base}/auth/avatar?${qs}`, {
+        method: "GET",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      });
+      if (webResp && webResp.status < 400 && webResp.data && webResp.data.success && webResp.data.avatar_url) {
+        sendJson(res, 200, {
+          success: true,
+          avatar_url: resolveAvatarUrl(base, webResp.data.avatar_url),
+          source: "auth-avatar",
+        });
+        return true;
+      }
+    } catch (e) {}
+
+    const fallbackUrl = buildFallbackAvatarUrl(base, { email, username: username || ident, name });
+    sendJson(res, fallbackUrl ? 200 : 404, {
+      success: Boolean(fallbackUrl),
+      avatar_url: fallbackUrl,
+      fallback: true,
+      source: email ? "gravatar" : "ui-avatars",
+    });
+    return true;
+  }
+
   if (url.pathname === "/api/account/delete" && req.method === "POST") {
     const body = await readJsonBody(req);
     const base = resolveAllowedBase(body.serverBase);
@@ -810,6 +869,168 @@ async function handleApi(req, res, url, remote = requestRemoteJson) {
       },
     });
     sendJson(res, resp.status >= 400 ? resp.status : 200, resp.data);
+    return true;
+  }
+
+  if (url.pathname === "/api/deposit/gateways" && req.method === "POST") {
+    const body = await readJsonBody(req);
+    const base = resolveAllowedBase(body.serverBase);
+    const token = String(body.token || "").trim();
+    if (!token) {
+      sendJson(res, 401, { success: false, message: "Missing session token" });
+      return true;
+    }
+    const resp = await remote(`${base}/api/desktop/gateways`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    sendJson(res, resp.status >= 400 ? resp.status : 200, resp.data);
+    return true;
+  }
+
+  if (url.pathname === "/api/deposit/create" && req.method === "POST") {
+    const body = await readJsonBody(req);
+    const base = resolveAllowedBase(body.serverBase);
+    const token = String(body.token || "").trim();
+    if (!token) {
+      sendJson(res, 401, { success: false, message: "Missing session token" });
+      return true;
+    }
+    const amount = Number(body.amount);
+    const gateway = String(body.gateway || "").trim();
+    if (!Number.isFinite(amount) || amount <= 0 || !gateway) {
+      sendJson(res, 400, { success: false, message: "Valid USD amount and payment gateway are required" });
+      return true;
+    }
+    const resp = await remote(`${base}/api/desktop/deposit/create`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: { amount, gateway },
+    });
+    const safeData =
+      resp.data && typeof resp.data === "object" && !Array.isArray(resp.data)
+        ? Object.assign({}, resp.data)
+        : resp.data;
+    if (safeData && typeof safeData === "object") {
+      delete safeData.redirect_url;
+    }
+    sendJson(res, resp.status >= 400 ? resp.status : 200, safeData);
+    return true;
+  }
+
+  if (url.pathname === "/api/deposit/status" && req.method === "POST") {
+    const body = await readJsonBody(req);
+    const base = resolveAllowedBase(body.serverBase);
+    const token = String(body.token || "").trim();
+    if (!token) {
+      sendJson(res, 401, { success: false, message: "Missing session token" });
+      return true;
+    }
+    const invoiceId = String(body.invoiceId || body.id || "").trim();
+    if (!invoiceId) {
+      sendJson(res, 400, { success: false, message: "Missing invoice ID" });
+      return true;
+    }
+    const resp = await remote(`${base}/api/desktop/deposit/status/${encodeURIComponent(invoiceId)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    sendJson(res, resp.status >= 400 ? resp.status : 200, resp.data);
+    return true;
+  }
+
+  if (url.pathname === "/api/deposit/stream" && req.method === "POST") {
+    const body = await readJsonBody(req);
+    const base = resolveAllowedBase(body.serverBase);
+    const token = String(body.token || "").trim();
+    if (!token) {
+      sendJson(res, 401, { success: false, message: "Missing session token" });
+      return true;
+    }
+    const invoiceId = String(body.invoiceId || body.id || "").trim();
+    if (!invoiceId) {
+      sendJson(res, 400, { success: false, message: "Missing invoice ID" });
+      return true;
+    }
+    const targetUrl = `${base}/api/desktop/deposit/stream/${encodeURIComponent(invoiceId)}`;
+    if (remote !== requestRemoteJson) {
+      const resp = await remote(targetUrl, { headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" } });
+      if (!resp || resp.status >= 400) {
+        sendJson(res, (resp && resp.status) || 404, (resp && resp.data) || { success: false });
+        return true;
+      }
+      res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store" });
+      const ev = resp.data && resp.data.paid ? "deposit_paid" : "ping";
+      res.end(`event: ${ev}\ndata: ${JSON.stringify(resp.data || {})}\n\n`);
+      return true;
+    }
+
+    await new Promise((resolve) => {
+      const parsed = new URL(targetUrl);
+      const transport = parsed.protocol === "https:" ? https : http;
+      const upstreamReq = transport.request(
+        parsed,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "text/event-stream",
+            "User-Agent": "iUnlock-Service-App/2.0",
+          },
+        },
+        (upstreamRes) => {
+          const code = upstreamRes.statusCode || 200;
+          if (code >= 400) {
+            const chunks = [];
+            upstreamRes.on("data", (c) => chunks.push(c));
+            upstreamRes.on("end", () => {
+              send(res, code, Buffer.concat(chunks).toString("utf8") || '{"success":false}', "application/json; charset=utf-8");
+              resolve();
+            });
+            return;
+          }
+          res.writeHead(200, {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache, no-store",
+            Connection: "keep-alive",
+          });
+          upstreamRes.on("data", (chunk) => {
+            if (!res.writableEnded) res.write(chunk);
+          });
+          upstreamRes.on("end", () => {
+            if (!res.writableEnded) res.end();
+            resolve();
+          });
+        }
+      );
+      upstreamReq.on("error", () => {
+        if (!res.headersSent) sendJson(res, 502, { success: false, message: "Deposit stream unavailable" });
+        else if (!res.writableEnded) res.end();
+        resolve();
+      });
+      req.on("close", () => {
+        upstreamReq.destroy();
+        resolve();
+      });
+      upstreamReq.setTimeout(30000, () => {
+        upstreamReq.destroy();
+        if (!res.writableEnded) res.end();
+        resolve();
+      });
+      upstreamReq.end();
+    });
+    return true;
+  }
+
+  if (url.pathname === "/api/account/notifications" && (req.method === "POST" || req.method === "GET")) {
+    const body = req.method === "POST" ? await readJsonBody(req) : {};
+    const base = resolveAllowedBase(body.serverBase);
+    const token = String(body.token || "").trim();
+    const headers = {};
+    if (token) headers.authorization = `Bearer ${token}`;
+    const resp = await remote(`${base}/api/desktop/notifications`, {
+      method: "GET",
+      headers,
+    });
+    sendJson(res, resp.status >= 400 ? resp.status : 200, resp.data || { success: false, data: [] });
     return true;
   }
 

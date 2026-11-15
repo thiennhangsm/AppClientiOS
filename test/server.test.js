@@ -671,7 +671,7 @@ test("Hybrid catalog & order execution routes Check via PHP API and Server/Remot
           };
         }
         if (url.endsWith("/api/desktop/services")) {
-          return { status: 200, data: { success: true, data: [] } };
+          return { status: 503, data: { success: false, data: [] } };
         }
         if (url.endsWith("/api/servicelist")) {
           assert.equal(init.body.accountinfo, "servicelist");
@@ -1104,4 +1104,412 @@ test("server locks test host and port strictly to 127.0.0.1:4173", () => {
   const serverMod = require("../src/server");
   assert.equal(serverMod.FIXED_HOST, "127.0.0.1");
   assert.equal(serverMod.FIXED_PORT, 4173);
+});
+
+test("ApiClient md5Hex, resolveAvatarUrl, and buildFallbackAvatarUrl mirror iUnlockTeam avatar logic", () => {
+  assert.equal(ApiClient.md5Hex("test@example.com"), "55502f40dc8b7c769880b10874abc9d0");
+  assert.equal(
+    ApiClient.resolveAvatarUrl("https://iunlockteam.com", "uploads/avatars/u1.png"),
+    "https://iunlockteam.com/uploads/avatars/u1.png",
+  );
+  assert.equal(
+    ApiClient.resolveAvatarUrl("https://iunlockteam.com", "https://cdn.example.com/a.jpg"),
+    "https://cdn.example.com/a.jpg",
+  );
+  assert.equal(
+    ApiClient.buildFallbackAvatarUrl("https://iunlockteam.com", { email: " Test@Example.com ", username: "haidang" }),
+    "https://www.gravatar.com/avatar/55502f40dc8b7c769880b10874abc9d0?s=200&d=identicon",
+  );
+  assert.equal(
+    ApiClient.buildFallbackAvatarUrl("https://iunlockteam.com", { username: "haidang" }),
+    "https://ui-avatars.com/api/?name=haidang&background=252d3d&color=f59e0b&bold=true",
+  );
+});
+
+test("/api/account/avatar resolves iunlockteam /auth/avatar JSON and falls back cleanly on Cloudflare 403", async () => {
+  await withServer(
+    {
+      remoteRequest: async (targetUrl) => {
+        if (targetUrl.startsWith("https://iunlockteam.com/auth/avatar")) {
+          return {
+            status: 200,
+            data: {
+              success: true,
+              role: "customer",
+              username: "haidang",
+              display_name: "haidang",
+              avatar_url: "uploads/avatars/u1.png",
+            },
+          };
+        }
+        return { status: 404, data: { success: false } };
+      },
+    },
+    async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/api/account/avatar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: "haidang", username: "haidang" }),
+      });
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.equal(data.success, true);
+      assert.equal(data.avatar_url, "https://iunlockteam.com/uploads/avatars/u1.png");
+    },
+  );
+
+  await withServer(
+    {
+      remoteRequest: async (targetUrl) => {
+        if (targetUrl.startsWith("https://iunlockteam.com/api/desktop/avatar")) {
+          return { status: 404, data: { success: false } };
+        }
+        if (targetUrl.startsWith("https://iunlockteam.com/auth/avatar")) {
+          return {
+            status: 403,
+            data: { success: false, message: "Upstream returned non-JSON (HTTP 403)" },
+          };
+        }
+        return { status: 404, data: { success: false } };
+      },
+    },
+    async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/api/account/avatar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: "haidang",
+          username: "haidang",
+          email: "test@example.com",
+        }),
+      });
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.equal(data.success, true);
+      assert.equal(
+        data.avatar_url,
+        "https://www.gravatar.com/avatar/55502f40dc8b7c769880b10874abc9d0?s=200&d=identicon",
+      );
+    },
+  );
+});
+
+test("/api/deposit/* proxies iunlockteam /api/desktop/gateways, create, status and strips redirect_url", async () => {
+  const calls = [];
+  await withServer(
+    {
+      remoteRequest: async (targetUrl, init = {}) => {
+        calls.push({ targetUrl, headers: init.headers, body: init.body });
+        if (targetUrl === "https://iunlockteam.com/api/desktop/gateways") {
+          return {
+            status: 200,
+            data: {
+              success: true,
+              data: [
+                { id: "pay2s_vietqr", name: "Pay2s VietQR Bank", currency: "VND", min_limit: 5, max_limit: 5000, charge: "0%" },
+                { id: "usdt_trc20", name: "USDT TRC20", currency: "USDT", min_limit: 10, max_limit: 10000, charge: "0", wallet_address: "TTestWallet123" },
+              ],
+            },
+          };
+        }
+        if (targetUrl === "https://iunlockteam.com/api/desktop/deposit/create") {
+          return {
+            status: 200,
+            data: {
+              success: true,
+              invoice_id: "INV-9001",
+              order_id: "DEP-9001",
+              amount_usd: 20,
+              amount_vnd: 520000,
+              amount_vnd_fmt: "520,000 VND",
+              memo: "IUT9001",
+              status: "Unpaid",
+              redirect_url: "https://iunlockteam.com/client/deposit/INV-9001",
+              vietqr: {
+                bank_code: "MB",
+                bank_name: "MB Bank",
+                account_number: "0987654321",
+                account_name: "NGUYEN HAI DANG",
+                amount_vnd: 520000,
+                memo: "IUT9001",
+                qr_image: "https://img.vietqr.io/image/MB-0987654321-compact2.png",
+              },
+            },
+          };
+        }
+        if (targetUrl === "https://iunlockteam.com/api/desktop/deposit/status/INV-9001") {
+          return {
+            status: 200,
+            data: {
+              success: true,
+              invoice_id: "INV-9001",
+              status: "Paid",
+              paid: true,
+              balance: 119.729,
+              message: "Completed",
+            },
+          };
+        }
+        return { status: 404, data: { success: false } };
+      },
+    },
+    async (baseUrl) => {
+      const noTok = await fetch(`${baseUrl}/api/deposit/gateways`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      assert.equal(noTok.status, 401);
+
+      const gwRes = await fetch(`${baseUrl}/api/deposit/gateways`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "tok-123" }),
+      });
+      assert.equal(gwRes.status, 200);
+      const gwData = await gwRes.json();
+      assert.equal(gwData.success, true);
+      assert.equal(gwData.data.length, 2);
+
+      const badAmt = await fetch(`${baseUrl}/api/deposit/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "tok-123", amount: 0, gateway: "pay2s_vietqr" }),
+      });
+      assert.equal(badAmt.status, 400);
+
+      const crRes = await fetch(`${baseUrl}/api/deposit/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "tok-123", amount: 20, gateway: "pay2s_vietqr" }),
+      });
+      assert.equal(crRes.status, 200);
+      const crData = await crRes.json();
+      assert.equal(crData.invoice_id, "INV-9001");
+      assert.equal(crData.vietqr.account_number, "0987654321");
+      assert.equal("redirect_url" in crData, false);
+
+      const stRes = await fetch(`${baseUrl}/api/deposit/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "tok-123", invoiceId: "INV-9001" }),
+      });
+      assert.equal(stRes.status, 200);
+      const stData = await stRes.json();
+      assert.equal(stData.paid, true);
+      assert.equal(stData.balance, 119.729);
+      assert.equal(calls[0].headers.Authorization, "Bearer tok-123");
+    },
+  );
+});
+
+test("/api/deposit/stream validates auth/invoice and emits deposit_paid vs ping SSE events", async () => {
+  let paidMode = false;
+  await withServer(
+    {
+      remoteRequest: async (targetUrl) => {
+        if (targetUrl === "https://iunlockteam.com/api/desktop/deposit/stream/807") {
+          return paidMode
+            ? {
+                status: 200,
+                data: {
+                  success: true,
+                  invoice_id: "807",
+                  paid: true,
+                  status: "Paid",
+                  balance: 119.729,
+                  notification: { title: "Top-up confirmed", body: "Credited $20.00" },
+                },
+              }
+            : {
+                status: 200,
+                data: { success: true, invoice_id: "807", paid: false, status: "Unpaid" },
+              };
+        }
+        return { status: 404, data: { success: false } };
+      },
+    },
+    async (baseUrl) => {
+      const noTok = await fetch(`${baseUrl}/api/deposit/stream`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ invoiceId: "807" }),
+      });
+      assert.equal(noTok.status, 401);
+
+      const noId = await fetch(`${baseUrl}/api/deposit/stream`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "tok-123" }),
+      });
+      assert.equal(noId.status, 400);
+
+      const unpaidRes = await fetch(`${baseUrl}/api/deposit/stream`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "tok-123", invoiceId: "807" }),
+      });
+      assert.equal(unpaidRes.status, 200);
+      assert.match(unpaidRes.headers.get("content-type") || "", /text\/event-stream/);
+      const unpaidBody = await unpaidRes.text();
+      assert.match(unpaidBody, /^event: ping\b/m);
+      assert.match(unpaidBody, /"paid":false/);
+
+      paidMode = true;
+      const paidRes = await fetch(`${baseUrl}/api/deposit/stream`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "tok-123", invoiceId: "807" }),
+      });
+      assert.equal(paidRes.status, 200);
+      const paidBody = await paidRes.text();
+      assert.match(paidBody, /^event: deposit_paid\b/m);
+      assert.match(paidBody, /"balance":119\.729/);
+      assert.match(paidBody, /"Credited \$20\.00"/);
+    },
+  );
+});
+
+test("/api/account/notifications proxies /api/desktop/notifications and UI wires Notification Center", async () => {
+  await withServer(
+    {
+      remoteRequest: async (targetUrl, opts = {}) => {
+        if (targetUrl === "https://iunlockteam.com/api/desktop/notifications") {
+          assert.equal(opts.headers && opts.headers.authorization, "Bearer tok-notif-1");
+          return {
+            status: 200,
+            data: {
+              success: true,
+              data: [
+                {
+                  id: 101,
+                  title: "System Update",
+                  message: "FMI Instant check is online",
+                  type: "info",
+                  created_at: "2026-11-15T10:00:00Z",
+                },
+              ],
+            },
+          };
+        }
+        return { status: 404, data: {} };
+      },
+    },
+    async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/api/account/notifications`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ serverBase: "https://iunlockteam.com", token: "tok-notif-1" }),
+      });
+      assert.equal(res.status, 200);
+      const json = await res.json();
+      assert.equal(json.success, true);
+      assert.equal(json.data.length, 1);
+      assert.equal(json.data[0].title, "System Update");
+    },
+  );
+
+  const html = fs.readFileSync(path.join(process.cwd(), "public", "index.html"), "utf8");
+  const appJs = fs.readFileSync(path.join(process.cwd(), "public", "js", "app.js"), "utf8");
+  const css = fs.readFileSync(path.join(process.cwd(), "public", "css", "app.css"), "utf8");
+
+  assert.match(html, /id="homeNotifBtn"/);
+  assert.match(html, /id="notifModal"/);
+  assert.match(appJs, /ApiClient\.notifications/);
+  assert.match(appJs, /openNotificationsModal/);
+  assert.match(appJs, /markAllNotificationsRead/);
+  assert.match(css, /\.notif-badge/);
+  assert.match(css, /\.notif-item\.is-unread/);
+});
+
+test("/api/account/services returns empty catalog when /api/desktop/services has 0 enabled app services", async () => {
+  await withServer(
+    {
+      remoteRequest: async (targetUrl) => {
+        if (targetUrl === "https://iunlockteam.com/api/desktop/services") {
+          return { status: 200, data: { success: true, data: [] } };
+        }
+        if (targetUrl === "https://iunlockteam.com/api/servicelist") {
+          return {
+            status: 200,
+            data: { success: true, object: [{ service: 101, name: "Web PHP Only", price: "0.05" }] },
+          };
+        }
+        if (targetUrl === "https://iunlockteam.com/api/dhru") {
+          return {
+            status: 200,
+            data: {
+              SUCCESS: [{ LIST: { "Group A": { SERVICES: { 202: { SERVICEID: 202, SERVICENAME: "Web DHRU Only", CREDIT: "1.00" } } } } }],
+            },
+          };
+        }
+        return { status: 404, data: {} };
+      },
+    },
+    async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/api/account/services`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "tok-empty-app", apiKey: "php-key", dhruKey: "dhru-key", username: "haidang" }),
+      });
+      assert.equal(res.status, 200);
+      const json = await res.json();
+      assert.equal(json.success, true);
+      assert.deepEqual(json.services, []);
+      assert.deepEqual(json.groups, []);
+    },
+  );
+});
+
+test("/api/account/services does not collide referenceid with unrelated PHP service id", async () => {
+  await withServer(
+    {
+      remoteRequest: async (targetUrl) => {
+        if (targetUrl === "https://iunlockteam.com/api/desktop/services") {
+          return {
+            status: 200,
+            data: {
+              success: true,
+              data: [
+                {
+                  id: 500,
+                  service_id: 500,
+                  referenceid: 12,
+                  name: "W2R Schematic Access",
+                  group_name: "W2R Solutions Schematic",
+                  service_type: "SERVER",
+                  api_source: "dhru",
+                  price: "5.00",
+                  app_service_enabled: true,
+                },
+              ],
+            },
+          };
+        }
+        if (targetUrl === "https://iunlockteam.com/api/servicelist") {
+          return {
+            status: 200,
+            data: {
+              success: true,
+              object: [{ service: 12, name: "USA Blacklist/Barred Check us", price: "0.06" }],
+            },
+          };
+        }
+        return { status: 404, data: {} };
+      },
+    },
+    async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/api/account/services`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "tok-ref-test", apiKey: "php-key", username: "haidang" }),
+      });
+      assert.equal(res.status, 200);
+      const json = await res.json();
+      assert.equal(json.services.length, 1);
+      assert.equal(json.services[0].id, 500);
+      assert.equal(json.services[0].name, "W2R Schematic Access");
+      assert.equal(json.services[0].group, "W2R Solutions Schematic");
+    },
+  );
 });

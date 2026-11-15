@@ -55,6 +55,7 @@ const ICONS = {
   user: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M5 19.5a7 7 0 0 1 14 0"/></svg>`,
   mail: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7 7.5 5.5L19.5 7"/></svg>`,
   key: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="14" r="3.5"/><path d="M11 11.5 19.5 4M16.5 6.5l2.5 2.5"/></svg>`,
+  changeKey: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="3"/><path d="m9.8 13.2 4.9-4.9M13.2 9.8l1.9 1.9"/><path d="M14.5 4.2A7 7 0 0 1 20.5 11"/><path d="M21 8v3.2h-3.2"/></svg>`,
   history: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 8v4.2l2.8 1.6"/></svg>`,
   paste: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2.5"/><path d="M9.5 5V3.8A1.3 1.3 0 0 1 10.8 2.5h2.4a1.3 1.3 0 0 1 1.3 1.3V5"/><path d="M9.5 11.5h5M9.5 15.5h3.5"/></svg>`,
   share: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 13.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>`,
@@ -78,6 +79,8 @@ const ICONS = {
   menu: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M4 17.5h12"/></svg>`,
   logout: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5.5A2.5 2.5 0 0 1 3 18.5v-13A2.5 2.5 0 0 1 5.5 3H9"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>`,
   globe: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>`,
+  wallet: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 9.5h19"/><path d="M15.5 14.2h3"/></svg>`,
+  bell: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8.5a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
 };
 
 const STORAGE_KEY = "iunlock_service_v1";
@@ -96,6 +99,8 @@ const state = {
   showRawDrawer: false,
   history: [],
   liveOrders: [],
+  notifications: [],
+  readNotifIds: [],
   tab: "live",
   histSearch: "",
   theme: "dark",
@@ -108,6 +113,7 @@ const state = {
     serverBase: "https://iunlockteam.com",
     token: "",
     user: null,
+    avatarUrl: "",
     phpApiKey: "",
     dhruApiKey: "",
     pendingToken: "",
@@ -122,6 +128,15 @@ const state = {
 let particlePhone = null;
 let toastTimer = 0;
 let catalogBgSyncInFlight = false;
+let depositGateways = [];
+let selectedDepositGateway = "";
+let activeDepositOrder = null;
+let depositPollTimer = 0;
+let depositStreamCtrl = null;
+let depositStreamFailStreak = 0;
+let depositLoadingGw = false;
+let depositCreating = false;
+let depositChecking = false;
 
 function t(key, vars) {
   return I18n ? I18n.translate(state.lang, key, vars) : key;
@@ -192,12 +207,20 @@ function isDarkTheme() {
   return document.documentElement.dataset.theme !== "light";
 }
 
+const BRAND_FALLBACK_SVG =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#161824" stroke="#2c3148" stroke-width="2"/><path d="M40 22v-3a8 8 0 0 0-8-8h-9a8 8 0 0 0-8 8v15a6 6 0 0 0 6 6h14l-7-6v4h-5a3 3 0 0 1-3-3V20a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v2h5z" fill="#ff6b1a"/><path d="M24 42v3a8 8 0 0 0 8 8h9a8 8 0 0 0 8-8v-4h-5v3a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-2l7-6-12 6z" fill="#ff3b1a"/><rect x="28" y="19" width="8" height="2.6" rx="1.3" fill="#22c5ff"/></svg>'
+  );
+if (typeof window !== "undefined") window.__brandFallbackSrc = BRAND_FALLBACK_SVG;
+const BRAND_ONERROR = `onerror="this.onerror=null;if(window.__brandFallbackSrc)this.src=window.__brandFallbackSrc"`;
+
 function circularBrandSrc() {
   return isDarkTheme() ? "/assets/logo-circle-dark.png" : "/assets/logo-circle-light.png";
 }
 
 function makeMark(size = 64) {
-  return `<img class="mark-img" width="${size}" height="${size}" src="${circularBrandSrc()}" alt="iUnlock Service">`;
+  return `<img class="mark-img" width="${size}" height="${size}" src="${circularBrandSrc()}" ${BRAND_ONERROR} alt="iUnlock Service">`;
 }
 
 function escapeHtml(s) {
@@ -265,10 +288,13 @@ function load() {
       privacy: raw.privacy !== false,
       services: Array.isArray(raw.services) ? raw.services : [],
       groups: Array.isArray(raw.groups) ? raw.groups : [],
+      notifications: Array.isArray(raw.notifications) ? raw.notifications : [],
+      readNotifIds: Array.isArray(raw.readNotifIds) ? raw.readNotifIds.map(String) : [],
       account: {
         serverBase: ApiClient.normalizeBase(raw.account && raw.account.serverBase),
         token: (raw.account && raw.account.token) || "",
         user: (raw.account && raw.account.user) || null,
+        avatarUrl: (raw.account && raw.account.avatarUrl) || "",
         phpApiKey: (raw.account && raw.account.phpApiKey) || "",
         dhruApiKey: (raw.account && raw.account.dhruApiKey) || "",
         pendingToken: "",
@@ -293,10 +319,15 @@ function save() {
       privacy: state.privacy,
       services: state.services,
       groups: state.groups,
+      notifications: (state.notifications || []).slice(0, 50),
+      readNotifIds: (state.readNotifIds || []).slice(-200),
       account: {
         serverBase: state.account.serverBase,
         token: state.account.token,
         user: state.account.user,
+        avatarUrl: state.account.avatarUrl || "",
+        phpApiKey: state.account.phpApiKey || "",
+        dhruApiKey: state.account.dhruApiKey || "",
       },
     })
   );
@@ -378,7 +409,13 @@ function applyTranslations() {
   setAttr("shareResultBtn", "title", t("shareTitle"));
   setAttr("syncOrdersBtn", "aria-label", t("syncOrdersAria"));
   setAttr("syncOrdersBtn", "title", t("syncOrdersTitle"));
-  ["closeSheet", "accountClose", "deleteAccClose", "localToolClose", "legalClose", "installClose"].forEach((id) =>
+  setAttr("homeNotifBtn", "aria-label", t("notificationsAria"));
+  setAttr("homeNotifBtn", "title", t("notificationsTitle"));
+  setTxt("notifModalTitle", t("notificationsTitle"));
+  setTxt("notifMarkAllBtn", t("notificationsMarkAllRead"));
+  setTxt("notifEmptyTitle", t("notificationsEmptyTitle"));
+  setTxt("notifEmptyDesc", t("notificationsEmptyDesc"));
+  ["closeSheet", "accountClose", "depositClose", "notifModalClose", "deleteAccClose", "localToolClose", "legalClose", "installClose"].forEach((id) =>
     setAttr(id, "aria-label", t("closeAria"))
   );
 
@@ -411,7 +448,7 @@ function applyTranslations() {
   setTxt("skipOnboard", t("btnDone"));
   setTxt("openHistoryLabel", t("lblOrders"));
   setTxt("quickPasteLabel", t("lblParse"));
-  setTxt("installAppFabLabel", t("lblInstantApp"));
+  setTxt("depositBtnLabel", t("lblAddFunds"));
   if ($("camBtn")) $("camBtn").innerHTML = `${ICONS.camera}<span>${escapeHtml(t("btnCamera"))}</span>`;
   if ($("photoBtn")) $("photoBtn").innerHTML = `${ICONS.photo}<span>${escapeHtml(t("btnPhoto"))}</span>`;
   setKicker("checkingKicker", t("checkingKicker"));
@@ -420,7 +457,6 @@ function applyTranslations() {
   setTxt("stepReportLabel", t("stepReport"));
 
   // Result / Handoff / History / Settings
-  setTxt("pollLiveBtn", t("resRefreshStatus"));
   setTxt("pasteClipBtn", t("btnPasteClip"));
   setTxt("sampleStripLabel", t("lblSamples"));
   setAttr("pasteBox", "placeholder", t("phPasteReport"));
@@ -463,12 +499,30 @@ function applyTranslations() {
   setTxt("accApiSummary", t("accApiSummary"));
   setTxt("accLblPhpKey", t("accLblPhpKey"));
   setAttr("accPhpKeyInput", "placeholder", t("accPhPhpKey"));
+  setAttr("accPhpChangeBtn", "aria-label", t("accChangeKeyAria"));
+  setAttr("accPhpChangeBtn", "title", t("accChangeKeyTitle"));
   setTxt("accLblDhruKey", t("accLblDhruKey"));
   setAttr("accDhruKeyInput", "placeholder", t("accPhDhruKey"));
+  setAttr("accDhruChangeBtn", "aria-label", t("accChangeKeyAria"));
+  setAttr("accDhruChangeBtn", "title", t("accChangeKeyTitle"));
+  setTxt("accCancelKeysBtn", t("btnCancel"));
   setTxt("accSaveKeysBtn", t("btnSaveKeysSync"));
   setTxt("accountRefreshBtn", t("btnSyncPricesCredit"));
   setTxt("accountLogoutBtn", t("menuSignOut"));
   setTxt("accountDeleteBtn", t("btnDeleteAccount"));
+
+  setKicker("depKicker", t("depKicker"));
+  setTxt("depModalTitle", t("depTitle"));
+  setTxt("depSelectMethodLbl", t("depSelectMethod"));
+  setTxt("depAmountLbl", t("depAmountLabel"));
+  setAttr("depositAmountInput", "placeholder", t("depAmountPlaceholder"));
+  setTxt("depositCreateBtn", depositCreating ? t("depCreating") : t("depBtnCreate"));
+  setTxt("depositCheckBtn", depositChecking ? t("depChecking") : t("depBtnCheck"));
+  setTxt("depositNewBtn", t("depBtnNew"));
+  if ($("depositModal") && $("depositModal").classList.contains("on")) {
+    renderDepositGateways();
+    if (activeDepositOrder) renderDepositOrderView();
+  }
 
   setKicker("delModalKicker", t("delModalKicker"));
   setTxt("delModalTitle", t("delModalTitle"));
@@ -555,6 +609,129 @@ function setLanguage(lang, opts = {}) {
   if (!opts.silent) showToast(t("switchedLangToast"));
 }
 
+let avatarSyncInFlight = "";
+let avatarSyncedKey = "";
+
+function effectiveUserAvatarUrl() {
+  const u = state.account.user;
+  if (!u || !state.account.token) return "";
+  const direct = u.avatar_url || u.avatar || u.photos || state.account.avatarUrl || "";
+  if (direct && typeof ApiClient.resolveAvatarUrl === "function") {
+    const resolved = ApiClient.resolveAvatarUrl(state.account.serverBase, direct);
+    if (resolved) return resolved;
+  }
+  if (typeof ApiClient.buildFallbackAvatarUrl === "function") {
+    return ApiClient.buildFallbackAvatarUrl(state.account.serverBase, {
+      email: u.email || "",
+      username: u.username || "",
+      name: u.name || u.display_name || u.username || "",
+    });
+  }
+  return "";
+}
+
+function renderAvatarSlot(el, url, fallbackText, altText) {
+  if (!el) return;
+  const fallback = String(fallbackText || "U").trim() || "U";
+  const nextUrl = String(url || "").trim();
+  const existingImg = el.querySelector("img.avatar-img");
+  if (!nextUrl) {
+    if (existingImg) existingImg.remove();
+    delete el.dataset.avatarSrc;
+    delete el.dataset.avatarFailed;
+    el.classList.remove("has-photo");
+    el.textContent = fallback;
+    return;
+  }
+  if (el.dataset.avatarSrc === nextUrl && existingImg) {
+    el.classList.add("has-photo");
+    return;
+  }
+  if (el.dataset.avatarSrc === nextUrl && el.dataset.avatarFailed === nextUrl) {
+    el.classList.remove("has-photo");
+    el.textContent = fallback;
+    return;
+  }
+  delete el.dataset.avatarFailed;
+  el.textContent = fallback;
+  el.dataset.avatarSrc = nextUrl;
+  el.classList.add("has-photo");
+  const img = document.createElement("img");
+  img.className = "avatar-img";
+  img.alt = altText || "";
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.referrerPolicy = "no-referrer";
+  img.onload = () => {
+    delete el.dataset.avatarFailed;
+    el.classList.add("has-photo");
+  };
+  img.onerror = () => {
+    if (img.parentNode === el) img.remove();
+    el.classList.remove("has-photo");
+    el.dataset.avatarFailed = nextUrl;
+  };
+  img.src = nextUrl;
+  el.appendChild(img);
+}
+
+function paintAllUserAvatars() {
+  const authed = Boolean(state.account.token && state.account.user);
+  const u = state.account.user;
+  const uname = (u && u.username) || "account";
+  const short1 = uname.slice(0, 1).toUpperCase() || "U";
+  const short2 = uname.slice(0, 2).toUpperCase() || "iU";
+  const url = authed ? effectiveUserAvatarUrl() : "";
+
+  renderAvatarSlot($("homeUserAvatar"), url, short1, uname);
+  renderAvatarSlot($("drawerAvatar"), authed ? url : "", authed ? short2 : "iU", authed ? uname : "iUnlock Service");
+  renderAvatarSlot($("accIco"), authed ? url : "", authed ? short1 : "?", authed ? uname : "");
+  renderAvatarSlot($("accModalAvatar"), url, short2, uname);
+  if ($("accModalSub")) {
+    const email = u && u.email ? ` · ${u.email}` : (u && u.role ? ` · ${u.role}` : "");
+    $("accModalSub").textContent = authed ? `@${uname}${email}` : "@account";
+  }
+}
+
+async function syncUserAvatar(force = false) {
+  const u = state.account.user;
+  if (!state.account.token || !u || typeof ApiClient.avatar !== "function") return "";
+  const ident = String(u.username || u.email || "").trim();
+  if (!ident) return "";
+  const cacheKey = `${state.account.serverBase}|${ident}|${u.email || ""}`;
+  if (!force && state.account.avatarUrl && avatarSyncedKey === cacheKey) {
+    return state.account.avatarUrl;
+  }
+  if (avatarSyncInFlight === cacheKey && !force) {
+    return state.account.avatarUrl || "";
+  }
+  avatarSyncInFlight = cacheKey;
+  try {
+    const resp = await ApiClient.avatar(state.account.serverBase, {
+      token: state.account.token,
+      identifier: ident,
+      email: u.email || "",
+      username: u.username || "",
+      name: u.name || u.display_name || u.username || "",
+    });
+    const data = resp && resp.data;
+    const fetched = data && data.avatar_url ? String(data.avatar_url).trim() : "";
+    if (fetched) {
+      avatarSyncedKey = cacheKey;
+      if (state.account.avatarUrl !== fetched) {
+        state.account.avatarUrl = fetched;
+        save();
+        paintAllUserAvatars();
+      }
+      return fetched;
+    }
+  } catch (e) {
+  } finally {
+    if (avatarSyncInFlight === cacheKey) avatarSyncInFlight = "";
+  }
+  return state.account.avatarUrl || "";
+}
+
 function paintSlideMenu() {
   const authed = Boolean(state.account.token && state.account.user);
   const u = state.account.user || {};
@@ -567,9 +744,7 @@ function paintSlideMenu() {
   if ($("drawerSubTitle")) {
     $("drawerSubTitle").textContent = authed ? t("menuSubAuth", { role }) : t("menuSubGuest");
   }
-  if ($("drawerAvatar")) {
-    $("drawerAvatar").textContent = authed ? uname.slice(0, 2).toUpperCase() : "iU";
-  }
+  paintAllUserAvatars();
   if ($("drawerAccName")) {
     $("drawerAccName").textContent = authed ? `@${uname}` : t("menuSignInTitle");
   }
@@ -964,6 +1139,7 @@ function renderServiceInputs(svc) {
     return;
   }
 
+  const showFieldLabel = fields.length > 1;
   let primaryBadgeAssigned = false;
   wrap.innerHTML = fields
     .map((f) => {
@@ -973,15 +1149,16 @@ function renderServiceInputs(svc) {
         f.primaryDevice || isPrimaryBox
           ? state.fieldValues[f.storageKey] ?? state.primaryDeviceId ?? ""
           : state.fieldValues[f.storageKey] ?? f.defaultValue ?? "";
+      const fieldLabelHtml = showFieldLabel ? `<label class="svc-field-label">${escapeHtml(f.label)}</label>` : "";
 
       if (f.type === "select") {
         const opts = f.options
           .map((o) => `<option value="${escapeHtml(o)}"${savedVal === o ? " selected" : ""}>${escapeHtml(o)}</option>`)
           .join("");
         return `<div class="svc-field-group">
-          <label class="svc-field-label">${escapeHtml(f.label)}</label>
+          ${fieldLabelHtml}
           <div class="field">
-            <select data-field-name="${escapeHtml(f.name)}" data-storage-key="${escapeHtml(f.storageKey)}">
+            <select aria-label="${escapeHtml(f.label)}" data-field-name="${escapeHtml(f.name)}" data-storage-key="${escapeHtml(f.storageKey)}">
               <option value="">${escapeHtml(t("selectOptionPh", { label: f.label }))}</option>
               ${opts}
             </select>
@@ -997,9 +1174,9 @@ function renderServiceInputs(svc) {
       const maxAttr = f.type === "number" && f.max !== undefined ? ` max="${f.max}"` : "";
 
       return `<div class="svc-field-group">
-        <label class="svc-field-label">${escapeHtml(f.label)}</label>
+        ${fieldLabelHtml}
         <div class="field">
-          <input type="${escapeHtml(f.type)}" data-field-name="${escapeHtml(f.name)}" data-storage-key="${escapeHtml(f.storageKey)}" data-device-field="${f.deviceField ? "1" : "0"}" data-primary-device="${isPrimaryBox ? "1" : "0"}" data-raw="${escapeHtml(savedVal)}" value="${escapeHtml(shownVal)}" placeholder="${escapeHtml(f.placeholder)}" autocomplete="off" spellcheck="false" maxlength="${f.deviceField ? "40" : "120"}"${minAttr}${maxAttr}>
+          <input type="${escapeHtml(f.type)}" aria-label="${escapeHtml(f.label)}" data-field-name="${escapeHtml(f.name)}" data-storage-key="${escapeHtml(f.storageKey)}" data-device-field="${f.deviceField ? "1" : "0"}" data-primary-device="${isPrimaryBox ? "1" : "0"}" data-raw="${escapeHtml(savedVal)}" value="${escapeHtml(shownVal)}" placeholder="${escapeHtml(f.placeholder)}" autocomplete="off" spellcheck="false" maxlength="${f.deviceField ? "40" : "120"}"${minAttr}${maxAttr}>
           ${actionsHtml}
         </div>
       </div>`;
@@ -1378,10 +1555,15 @@ async function syncUserProfileAndServices(opts = {}) {
       state.account.user = meData.user;
       curUser = meData.user;
     }
+    if (curUser && curUser.username) {
+      syncUserAvatar(Boolean(opts.force)).catch(() => null);
+    }
+    syncNotifications({ silent: true }).catch(() => null);
 
     let svcData = svcResp && svcResp.data;
-    let freshCatalog = Boolean(svcData && svcData.success && Array.isArray(svcData.services) && svcData.services.length > 0);
-    if (!freshCatalog && !opts.noRetry && state.services.length === 0) {
+    let hasValidCatalog = Boolean(svcData && svcData.success && Array.isArray(svcData.services));
+    let freshCatalog = Boolean(hasValidCatalog && svcData.services.length > 0);
+    if (!hasValidCatalog && !opts.noRetry && state.services.length === 0) {
       await new Promise((r) => setTimeout(r, 400));
       const retryResp = await ApiClient.services(state.account.serverBase, {
         token: state.account.token,
@@ -1393,13 +1575,14 @@ async function syncUserProfileAndServices(opts = {}) {
         state.lastSyncStatus = 401;
         return false;
       }
-      if (retryResp && retryResp.data && retryResp.data.success && Array.isArray(retryResp.data.services) && retryResp.data.services.length > 0) {
+      if (retryResp && retryResp.data && retryResp.data.success && Array.isArray(retryResp.data.services)) {
         svcResp = retryResp;
         svcData = retryResp.data;
-        freshCatalog = true;
+        hasValidCatalog = true;
+        freshCatalog = svcData.services.length > 0;
       }
     }
-    if (freshCatalog) {
+    if (hasValidCatalog) {
       state.services = svcData.services;
       state.groups = svcData.groups || [];
       state.lastSvcSyncAt = Date.now();
@@ -1407,7 +1590,10 @@ async function syncUserProfileAndServices(opts = {}) {
       const uname = (state.account.user && state.account.user.username) || "account";
       const urole = (state.account.user && state.account.user.role) || "User";
       state.source = `@${uname} (${urole}) · ${svcData.services.length} services`;
-      if (!state.services.some((s) => Number(s.id) === Number(state.serviceId)) && state.services.length) {
+      if (svcData.services.length === 0) {
+        state.serviceId = 0;
+        state.fieldValues = {};
+      } else if (!state.services.some((s) => Number(s.id) === Number(state.serviceId))) {
         state.serviceId = Number(state.services[0].id);
       }
     }
@@ -1416,7 +1602,7 @@ async function syncUserProfileAndServices(opts = {}) {
       return false;
     }
 
-    if (updatedUser || freshCatalog) {
+    if (updatedUser || hasValidCatalog) {
       save();
       return true;
     }
@@ -1675,12 +1861,13 @@ function paintHome() {
   const svc = currentService();
   const priceText = formatPrice(svc.price);
 
-  $("topAccountText").textContent = t("topLiveFormat", { user: user.username.toUpperCase() });
   $("tierPill").textContent = (user.role || "USER").toUpperCase();
   $("walletUserLabel").textContent = odRemain > 0.00001 ? `@${user.username} · OD +${formatCredit(odRemain)}` : `@${user.username}`;
   $("creditVal").textContent = formatCredit(bal);
   $("creditVal").classList.toggle("low", spendable <= 0);
   $("svcCountPill").textContent = t("servicesCount", { count: state.services.length });
+  paintAllUserAvatars();
+  updateNotificationBadge();
 
   renderServiceInputs(svc);
   const collected = collectServiceInputs(svc);
@@ -1695,11 +1882,16 @@ function paintHome() {
     kickerEl.innerHTML = `<b>◆</b> ${escapeHtml(labelTxt)}`;
   }
 
+  const hasService = Boolean(svc && svc.id);
   $("svcName").textContent = svc.name;
-  $("svcBlurb").textContent = `${serviceChannelLabel(svc)} · ${svc.group || t("svcGroupCheck")} · ${svc.delivery || t("svcDeliveryInstant")}`;
-  $("svcPrice").innerHTML = `<span class="price-tag">${priceText}</span><span class="price-sub">${escapeHtml(t("btnChange"))} ${ICONS.chevronDown}</span>`;
-  $("svcPrice").classList.toggle("free", svc.free);
-  $("svcPrice").classList.toggle("paid", !svc.free);
+  $("svcBlurb").textContent = hasService
+    ? `${serviceChannelLabel(svc)} · ${svc.group || t("svcGroupCheck")}`
+    : (svc.blurb || t("noServicesBlurb"));
+  $("svcPrice").innerHTML = hasService
+    ? `<span class="price-tag">${priceText}</span><span class="price-sub">${escapeHtml(t("btnChange"))} ${ICONS.chevronDown}</span>`
+    : `<span class="price-sub">${escapeHtml(t("btnSelect"))} ${ICONS.chevronDown}</span>`;
+  $("svcPrice").classList.toggle("free", hasService && svc.free);
+  $("svcPrice").classList.toggle("paid", hasService && !svc.free);
 
   const svcIcoEl = $("svcIco");
   if (svcIcoEl) {
@@ -1707,7 +1899,7 @@ function paintHome() {
     const brandSrc = circularBrandSrc();
     const curImg = svcIcoEl.querySelector("img.brand-logo-img");
     if (!curImg) {
-      svcIcoEl.innerHTML = `<img class="brand-logo-img" src="${brandSrc}" alt="iUnlock Service">`;
+      svcIcoEl.innerHTML = `<img class="brand-logo-img" src="${brandSrc}" ${BRAND_ONERROR} alt="iUnlock Service">`;
     } else if (curImg.getAttribute("src") !== brandSrc) {
       curImg.setAttribute("src", brandSrc);
     }
@@ -1765,10 +1957,10 @@ function paintHome() {
     costEl.innerHTML = `<span>${escapeHtml(t("costInsufficient", { price: priceText, bal: formatCredit(spendable) }))}</span>`;
   } else if (svc.free) {
     costEl.classList.add("free");
-    costEl.innerHTML = `<span>${escapeHtml(t("costFree"))}</span><span>${escapeHtml(t("costBalance", { bal: formatCredit(bal) }))}</span>`;
+    costEl.innerHTML = `<span>${escapeHtml(svc.delivery || t("svcDeliveryInstant"))}</span><span>${escapeHtml(t("costFree"))}</span>`;
   } else {
     const remain = Math.max(0, spendable - svc.price);
-    costEl.innerHTML = `<span>${escapeHtml(t("costCharges", { price: priceText }))}</span><span>${escapeHtml(t("costAfter", { remain: formatCredit(remain) }))}</span>`;
+    costEl.innerHTML = `<span>${escapeHtml(svc.delivery || t("svcDeliveryInstant"))}</span><span>${escapeHtml(t("costAfter", { remain: formatCredit(remain) }))}</span>`;
   }
 
   const canRun = svc.id > 0 && collected.allFilled && !insufficient;
@@ -1785,8 +1977,6 @@ function paintHome() {
   } else {
     badge.hidden = true;
   }
-
-  $("installAppFab").hidden = isNativeAppRuntime() || !state.installPrompt;
 }
 
 /* ---------------- Optional App Tour Carousel ---------------- */
@@ -1800,7 +1990,7 @@ function getSlides() {
         <div class="phone-notch"></div>
         <div class="inner">
           <div>
-            <div style="margin-top:6px"><img src="${circularBrandSrc()}" width="42" height="42" style="border-radius:50%"></div>
+            <div style="margin-top:6px"><img src="${circularBrandSrc()}" ${BRAND_ONERROR} width="42" height="42" style="border-radius:50%"></div>
             <div style="font-weight:700;font-size:13px;margin-top:4px">iUnlock Service</div>
             <div style="font-size:8.5px;color:#8a8a96;letter-spacing:.1em">${escapeHtml(t("slide1Sub"))}</div>
           </div>
@@ -1910,7 +2100,106 @@ function buildFallbackGroups(allList) {
   return [...byGroup.entries()].map(([name, items]) => ({ name, items }));
 }
 
+let catTabsSuppressClickUntil = 0;
+
+function syncCatTabsScrollNav() {
+  const wrapEl = $("catTabsWrap");
+  const tabsEl = $("catTabs");
+  const prevBtn = $("catPrevBtn");
+  const nextBtn = $("catNextBtn");
+  if (!wrapEl || !tabsEl) return;
+  const maxScroll = Math.max(0, tabsEl.scrollWidth - tabsEl.clientWidth);
+  const left = tabsEl.scrollLeft;
+  const hasPrev = maxScroll > 6 && left > 4;
+  const hasNext = maxScroll > 6 && left < maxScroll - 4;
+  wrapEl.classList.toggle("has-prev", hasPrev);
+  wrapEl.classList.toggle("has-next", hasNext);
+  if (prevBtn) prevBtn.hidden = !hasPrev;
+  if (nextBtn) nextBtn.hidden = !hasNext;
+}
+
+function initCatTabsSwipe() {
+  const tabsEl = $("catTabs");
+  const prevBtn = $("catPrevBtn");
+  const nextBtn = $("catNextBtn");
+  if (!tabsEl || tabsEl.dataset.swipeWired === "1") return;
+  tabsEl.dataset.swipeWired = "1";
+
+  let dragging = false;
+  let moved = false;
+  let startX = 0;
+  let startScroll = 0;
+
+  tabsEl.addEventListener("scroll", syncCatTabsScrollNav, { passive: true });
+  tabsEl.addEventListener(
+    "wheel",
+    (e) => {
+      if (tabsEl.scrollWidth <= tabsEl.clientWidth) return;
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (delta !== 0) {
+        e.preventDefault();
+        tabsEl.scrollLeft += delta;
+        syncCatTabsScrollNav();
+      }
+    },
+    { passive: false }
+  );
+
+  tabsEl.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch" || e.button !== 0) return;
+    dragging = true;
+    moved = false;
+    startX = e.clientX;
+    startScroll = tabsEl.scrollLeft;
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    if (!moved && Math.abs(dx) > 4) {
+      moved = true;
+      tabsEl.classList.add("dragging");
+    }
+    if (moved) {
+      tabsEl.scrollLeft = startScroll - dx;
+    }
+  });
+
+  const endDrag = () => {
+    if (!dragging) return;
+    if (moved) catTabsSuppressClickUntil = Date.now() + 120;
+    dragging = false;
+    moved = false;
+    tabsEl.classList.remove("dragging");
+  };
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+
+  tabsEl.addEventListener(
+    "click",
+    (e) => {
+      if (Date.now() < catTabsSuppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true
+  );
+
+  if (prevBtn) {
+    prevBtn.onclick = () => {
+      tabsEl.scrollBy({ left: -Math.max(160, Math.round(tabsEl.clientWidth * 0.65)), behavior: "smooth" });
+    };
+  }
+  if (nextBtn) {
+    nextBtn.onclick = () => {
+      tabsEl.scrollBy({ left: Math.max(160, Math.round(tabsEl.clientWidth * 0.65)), behavior: "smooth" });
+    };
+  }
+}
+
 function renderCatalog() {
+  initCatTabsSwipe();
   const q = ($("filter").value || "").trim().toLowerCase();
   const user = state.account.user || { username: "account", role: "User" };
   $("sheetPricingNote").textContent = `@${user.username} · ${formatCredit(userBalanceNum())}`;
@@ -1932,22 +2221,31 @@ function renderCatalog() {
     cats.push(["server_dhru", t("catServerDhru")]);
   }
   if (hasFree) cats.push(["free", t("catFree")]);
-  groupNames.slice(0, 8).forEach((gn) => {
-    const short = gn.replace(/Checker|Status|Services?/gi, "").trim() || gn;
+  groupNames.forEach((gn) => {
+    const short = gn.replace(/\b(Checker|Status|Services?)\b/gi, "").trim() || gn;
     cats.push([gn, short]);
   });
 
   if (!cats.some(([id]) => id === state.catFilter)) state.catFilter = "all";
 
-  $("catTabs").innerHTML = cats
-    .map(([id, label]) => `<button type="button" class="cat-tab${state.catFilter === id ? " on" : ""}" data-cat="${escapeHtml(id)}">${escapeHtml(label)}</button>`)
+  const tabsEl = $("catTabs");
+  const prevScrollLeft = tabsEl ? tabsEl.scrollLeft : 0;
+  tabsEl.innerHTML = cats
+    .map(([id, label]) => `<button type="button" class="cat-tab${state.catFilter === id ? " on" : ""}" data-cat="${escapeHtml(id)}" role="tab" aria-selected="${state.catFilter === id ? "true" : "false"}">${escapeHtml(label)}</button>`)
     .join("");
-  $("catTabs").querySelectorAll("[data-cat]").forEach((btn) => {
+  tabsEl.scrollLeft = prevScrollLeft;
+  tabsEl.querySelectorAll("[data-cat]").forEach((btn) => {
     btn.onclick = () => {
       state.catFilter = btn.dataset.cat;
       renderCatalog();
+      const updated = [...tabsEl.querySelectorAll("[data-cat]")].find((el) => el.dataset.cat === state.catFilter);
+      if (updated && typeof updated.scrollIntoView === "function") {
+        updated.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      }
+      requestAnimationFrame(syncCatTabsScrollNav);
     };
   });
+  requestAnimationFrame(syncCatTabsScrollNav);
 
   const matchSearch = (s, groupLabel = "") =>
     !q || (groupLabel + " " + s.name + " " + s.delivery + " " + serviceChannelLabel(s)).toLowerCase().includes(q);
@@ -1982,7 +2280,7 @@ function renderCatalog() {
   if (!html && !allList.length) {
     html = catalogBgSyncInFlight
       ? `<p class="muted" style="padding:18px 4px">${escapeHtml(t("catalogSyncing"))}</p>`
-      : `<div style="padding:18px 4px;display:grid;gap:10px"><p class="muted" style="margin:0">${escapeHtml(t("catalogEmpty"))}</p><button type="button" class="ghost" id="retryCatalogSyncBtn">${escapeHtml(t("catalogSyncNow"))}</button></div>`;
+      : `<div style="padding:18px 4px;display:grid;gap:10px"><button type="button" class="ghost" id="retryCatalogSyncBtn">${escapeHtml(t("catalogSyncNow"))}</button></div>`;
   }
 
   $("catalog").innerHTML = html || `<p class="muted" style="padding:18px 4px">${escapeHtml(t("catalogNoMatch"))}</p>`;
@@ -2014,7 +2312,7 @@ function row(s) {
   const isDhru = s.apiSource === "dhru" || s.apiSource === "desktop-server";
   const tagTxt = isDhru ? (s.serviceType === "REMOTE" ? t("svcRemoteDhru") : t("svcServerDhru")) : t("svcCheckPhp");
   return `<button type="button" class="row${sel ? " sel beam-card" : ""}" data-id="${s.id}">
-    <span class="ico brand-ico sm"><img class="brand-logo-img" src="${circularBrandSrc()}" alt=""></span>
+    <span class="ico brand-ico sm"><img class="brand-logo-img" src="${circularBrandSrc()}" ${BRAND_ONERROR} alt=""></span>
     <span style="min-width:0"><strong class="row-title">${escapeHtml(s.name)}</strong><small class="row-meta"><span class="api-badge ${isDhru ? "dhru" : "php"}">${escapeHtml(tagTxt)}</span> · ${escapeHtml(s.delivery)}</small></span>
     <span class="row-right"><span class="price${s.free ? " free" : " paid"}">${priceTxt}</span><span class="radio">${sel ? ICONS.check : ""}</span></span>
   </button>`;
@@ -2092,6 +2390,26 @@ function renderResultView(h) {
   const map = allServicesMap();
   const svc = map.get(Number(h.serviceId)) || { name: h.service, price: h.price || 0, id: h.serviceId };
   const hasReport = !!String(h.report || "").trim();
+  const isManualParse = !hasReport && !h.orderId;
+  const shareBtn = $("shareResultBtn");
+  if (shareBtn) shareBtn.hidden = !hasReport;
+  if (isManualParse) {
+    $("resultServicePill").innerHTML = `<span class="chip-brand-dot"><img src="${circularBrandSrc()}" ${BRAND_ONERROR} alt=""></span> <span class="chip-text">${escapeHtml(t("parseTitle").toUpperCase())}</span>`;
+    ["resultHero", "resultTxnStrip", "resultVerdict", "resultBody", "resultActions"].forEach((id) => {
+      const el = $(id);
+      if (el) {
+        el.hidden = true;
+        el.innerHTML = "";
+      }
+    });
+    $("handoffPanel").hidden = false;
+    return;
+  }
+  ["resultHero", "resultTxnStrip", "resultBody", "resultActions"].forEach((id) => {
+    const el = $(id);
+    if (el) el.hidden = false;
+  });
+
   const analysis = analyzeLocalizedIdentifier(h.identifier);
   const parsed = hasReport
     ? parseReport(h.report, {
@@ -2101,7 +2419,7 @@ function renderResultView(h) {
       })
     : null;
 
-  $("resultServicePill").innerHTML = `<span class="chip-brand-dot"><img src="${circularBrandSrc()}" alt=""></span> <span class="chip-text">${escapeHtml((h.service || t("stepReport")).toUpperCase())}</span>`;
+  $("resultServicePill").innerHTML = `<span class="chip-brand-dot"><img src="${circularBrandSrc()}" ${BRAND_ONERROR} alt=""></span> <span class="chip-text">${escapeHtml((h.service || t("stepReport")).toUpperCase())}</span>`;
 
   const shownId = state.resultMasked ? maskTail(h.identifier) : h.identifier;
   const idLabel = analysis.kind === "imei" ? "IMEI" : "ID";
@@ -2132,7 +2450,7 @@ function renderResultView(h) {
   const deviceRender =
     parsed && parsed.imageUrl
       ? `<div class="result-photo-wrap"><img class="device-cds-img" src="${escapeHtml(parsed.imageUrl)}" alt="${escapeHtml(heroTitle)}">${pipHtml}</div>`
-      : `<div class="result-brand-medallion tone-${verdictTone}"><img class="result-brand-img" src="${circularBrandSrc()}" alt="iUnlock Service">${pipHtml}</div>`;
+      : `<div class="result-brand-medallion tone-${verdictTone}"><img class="result-brand-img" src="${circularBrandSrc()}" ${BRAND_ONERROR} alt="iUnlock Service">${pipHtml}</div>`;
 
   $("resultHero").innerHTML = `
     <div class="result-hero">
@@ -2281,7 +2599,7 @@ function renderResultView(h) {
   } else {
     const isRejected = /reject|cancel|refund|fail/i.test(String(h.orderStatus || ""));
     if (verdictEl) {
-      if (!isRejected && h.orderId) {
+      if (!hasReport && !isRejected && h.orderId) {
         verdictEl.hidden = false;
         verdictEl.innerHTML = `
           <div class="pending-live-card">
@@ -2296,49 +2614,67 @@ function renderResultView(h) {
         verdictEl.innerHTML = "";
       }
     }
-    const preRows = [
-      {
-        key: h.orderId ? `${t("resOrder")} #${h.orderId}` : t("stepReport"),
-        value: isRejected
-          ? t("resRejectedRefunded", { status: h.orderStatus || "Rejected" })
-          : h.orderId
-            ? t("resCheckReport", { status: h.orderStatus || t("statusInProcess") })
-            : t("resWaitReport"),
-        tone: isRejected ? "bad" : "neutral",
-      },
-    ];
-    if (analysis.kind === "imei" || analysis.kind === "serial") {
-      preRows.push({ key: t("resFormat"), value: analysis.kind === "imei" ? t("resFormat15") : t("resFormatSerial"), tone: "neutral" });
-      preRows.push({ key: t("resChecksum"), value: analysis.valid ? t("resPassed") : t("resUnverified"), tone: analysis.valid ? "good" : "warn" });
+    if (hasReport) {
+      $("resultBody").innerHTML = `<div class="result-group-card"><pre class="res-raw-block">${escapeHtml(h.report)}</pre></div>`;
+      $("resultActions").innerHTML = `
+        <div class="result-actions">
+          <button type="button" class="ghost" id="toggleDrawerBtn">${ICONS.edit}<span>${escapeHtml(state.showRawDrawer ? t("resHideRaw") : t("resRawText"))}</span></button>
+          <button type="button" class="ghost" id="recheckBtn">${ICONS.back}<span>${escapeHtml(t("resBackHome"))}</span></button>
+        </div>`;
+      $("toggleDrawerBtn").onclick = () => {
+        state.showRawDrawer = !state.showRawDrawer;
+        $("handoffPanel").hidden = !state.showRawDrawer;
+        $("toggleDrawerBtn").innerHTML = `${ICONS.edit}<span>${escapeHtml(state.showRawDrawer ? t("resHideRaw") : t("resRawText"))}</span>`;
+      };
+      $("recheckBtn").onclick = () => show("home");
+    } else {
+      const preRows = [
+        {
+          key: h.orderId ? `${t("resOrder")} #${h.orderId}` : t("stepReport"),
+          value: isRejected
+            ? t("resRejectedRefunded", { status: h.orderStatus || "Rejected" })
+            : h.orderId
+              ? t("resCheckReport", { status: h.orderStatus || t("statusInProcess") })
+              : t("resWaitReport"),
+          tone: isRejected ? "bad" : "neutral",
+        },
+      ];
+      if (analysis.kind === "imei" || analysis.kind === "serial") {
+        preRows.push({ key: t("resFormat"), value: analysis.kind === "imei" ? t("resFormat15") : t("resFormatSerial"), tone: "neutral" });
+        preRows.push({ key: t("resChecksum"), value: analysis.valid ? t("resPassed") : t("resUnverified"), tone: analysis.valid ? "good" : "warn" });
+      }
+      if (analysis.tac) preRows.push({ key: t("resTacPrefix"), value: analysis.tac, tone: "neutral" });
+      if (analysis.rbiLabel) preRows.push({ key: t("resRegistry"), value: analysis.rbiLabel, tone: "neutral" });
+
+      $("resultBody").innerHTML = `<div class="result-group-card">${preRows.map(renderRowHtml).join("")}</div>`;
+
+      $("resultActions").innerHTML = h.orderId
+        ? `<div class="result-actions">
+            <button type="button" class="ghost" id="pollInlineBtn">${ICONS.refresh}<span>${escapeHtml(t("resRefreshStatus"))}</span></button>
+            <button type="button" class="ghost" id="recheckBtn">${ICONS.back}<span>${escapeHtml(t("resBackHome"))}</span></button>
+          </div>`
+        : `<div class="result-actions">
+            <button type="button" class="ghost" id="recheckBtn" style="grid-column:1 / -1">${ICONS.back}<span>${escapeHtml(t("resBackHome"))}</span></button>
+          </div>`;
+      if ($("pollInlineBtn")) $("pollInlineBtn").onclick = () => pollLiveOrder(h);
+      $("recheckBtn").onclick = () => show("home");
     }
-    if (analysis.tac) preRows.push({ key: t("resTacPrefix"), value: analysis.tac, tone: "neutral" });
-    if (analysis.rbiLabel) preRows.push({ key: t("resRegistry"), value: analysis.rbiLabel, tone: "neutral" });
-
-    $("resultBody").innerHTML = `<div class="result-group-card">${preRows.map(renderRowHtml).join("")}</div>`;
-
-    $("resultActions").innerHTML = `
-      <div class="result-actions">
-        <button type="button" class="ghost" id="pollInlineBtn">${ICONS.refresh}<span>${escapeHtml(t("resRefreshStatus"))}</span></button>
-        <button type="button" class="ghost" id="recheckBtn">${ICONS.back}<span>${escapeHtml(t("resBackHome"))}</span></button>
-      </div>`;
-    $("pollInlineBtn").onclick = () => pollLiveOrder(h);
-    $("recheckBtn").onclick = () => show("home");
     $("handoffPanel").hidden = !state.showRawDrawer;
   }
 }
 
 function showHandoff(h) {
   state.handoff = h;
-  state.showRawDrawer = !String(h.report || "").trim() && !h.orderId;
+  const hasRep = !!String(h.report || "").trim();
+  state.showRawDrawer = !hasRep && !h.orderId;
   $("pasteBox").value = h.report || "";
-  $("handTitle").textContent = h.report ? t("rawTitle") : t("rawWaitTitle");
-  $("handCopy").textContent = h.report
-    ? t("rawSubEdit")
-    : t("rawSubPoll");
+  $("handTitle").textContent = hasRep ? t("rawTitle") : h.orderId ? t("rawWaitTitle") : t("parseTitle");
+  $("handCopy").textContent = hasRep ? t("rawSubEdit") : h.orderId ? t("rawSubPoll") : t("parseSub");
+  if ($("sampleStrip")) $("sampleStrip").hidden = Boolean(h.orderId || hasRep);
   renderSamplePills();
   renderResultView(h);
   show("handoff");
-  if (!h.report && h.orderId) scheduleAutoPoll(h, 0);
+  if (!hasRep && h.orderId) scheduleAutoPoll(h, 0);
 }
 
 function renderSamplePills() {
@@ -2538,7 +2874,7 @@ function paintHistory() {
       const tone = parsed && parsed.verdict.tone === "alert" ? "pink" : priceVal <= 0 ? "green" : "blue";
       return `<div class="hist-item-wrap">
         <button class="list-card" data-hid="${escapeHtml(h.id)}" style="${isSavedTab ? "" : "padding-right:12px"}">
-          <span class="ico brand-ico sm hist-ico ${tone}"><img class="brand-logo-img" src="${circularBrandSrc()}" alt=""></span>
+          <span class="ico brand-ico sm hist-ico ${tone}"><img class="brand-logo-img" src="${circularBrandSrc()}" ${BRAND_ONERROR} alt=""></span>
           <span style="min-width:0"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(title)}</strong><small class="muted">${escapeHtml(subBits.join(" · "))}</small></span>
           ${badgeHtml}
         </button>
@@ -2575,8 +2911,8 @@ function paintHistory() {
 function paintSettings() {
   const user = state.account.user;
   if (state.account.token && user) {
-    $("accIco").className = "ico green";
-    $("accIco").textContent = (user.username || "U").slice(0, 1).toUpperCase();
+    $("accIco").classList.remove("blue");
+    $("accIco").classList.add("green");
     $("accTitle").textContent = user.username;
     $("accSub").textContent = t("setSignedInSub", {
       role: user.role || "User",
@@ -2585,13 +2921,14 @@ function paintSettings() {
     $("accBadge").textContent = formatCredit(userBalanceNum());
     $("accBadge").className = "price free";
   } else {
-    $("accIco").className = "ico blue";
-    $("accIco").textContent = "?";
+    $("accIco").classList.remove("green");
+    $("accIco").classList.add("blue");
     $("accTitle").textContent = t("setNotSignedIn");
     $("accSub").textContent = t("setTapSignIn");
     $("accBadge").textContent = t("setSignInBadge");
     $("accBadge").className = "price";
   }
+  paintAllUserAvatars();
 
   if ($("installAppCard")) $("installAppCard").hidden = isNativeAppRuntime();
   $("installCardSub").textContent = t(state.installPrompt ? "setInstantAppSubReady" : "setInstantAppSubDefault");
@@ -3044,7 +3381,50 @@ function closeCamera() {
 }
 
 /* ---------------- Account, Legal, Local Utility & Install Modals ---------------- */
-function paintAccountModalFields() {
+let activeKeyEditTarget = null;
+
+function setAccountKeyEditMode(target) {
+  const next = target === "php" || target === "dhru" ? target : null;
+  activeKeyEditTarget = next;
+  const phpInput = $("accPhpKeyInput");
+  const dhruInput = $("accDhruKeyInput");
+  const phpRow = $("accPhpRow");
+  const dhruRow = $("accDhruRow");
+  const phpBtn = $("accPhpChangeBtn");
+  const dhruBtn = $("accDhruChangeBtn");
+  const bar = $("accApiActionBar");
+
+  if (phpInput) {
+    const editingPhp = next === "php";
+    phpInput.readOnly = !editingPhp;
+    phpInput.tabIndex = editingPhp ? 0 : -1;
+    phpInput.setAttribute("aria-readonly", editingPhp ? "false" : "true");
+    if (phpRow) phpRow.classList.toggle("editing", editingPhp);
+    if (phpBtn) phpBtn.setAttribute("aria-pressed", editingPhp ? "true" : "false");
+  }
+  if (dhruInput) {
+    const editingDhru = next === "dhru";
+    dhruInput.readOnly = !editingDhru;
+    dhruInput.tabIndex = editingDhru ? 0 : -1;
+    dhruInput.setAttribute("aria-readonly", editingDhru ? "false" : "true");
+    if (dhruRow) dhruRow.classList.toggle("editing", editingDhru);
+    if (dhruBtn) dhruBtn.setAttribute("aria-pressed", editingDhru ? "true" : "false");
+  }
+  if (bar) bar.hidden = next === null;
+
+  if (next) {
+    if ($("accApiKeysDetails")) $("accApiKeysDetails").open = true;
+    const targetInput = next === "php" ? phpInput : dhruInput;
+    if (targetInput) {
+      setTimeout(() => {
+        targetInput.focus();
+        targetInput.select();
+      }, 20);
+    }
+  }
+}
+
+function paintAccountModalFields(preserveEditing = false) {
   const u = state.account.user;
   if (!u) return;
   const od = userOverdueRemainNum();
@@ -3055,11 +3435,22 @@ function paintAccountModalFields() {
   $("accRole").textContent = u.role || "User";
   $("accBalance").textContent = balText;
   $("accSvcCount").textContent = t("servicesCount", { count: state.services.length });
-  if ($("accPhpKeyInput")) $("accPhpKeyInput").value = state.account.phpApiKey || u.php_api_key || u.api_key || "";
-  if ($("accDhruKeyInput")) $("accDhruKeyInput").value = state.account.dhruApiKey || u.dhru_api_key || "";
+  if ($("accPhpKeyInput") && !(preserveEditing && activeKeyEditTarget === "php")) {
+    $("accPhpKeyInput").value = state.account.phpApiKey || u.php_api_key || u.api_key || "";
+  }
+  if ($("accDhruKeyInput") && !(preserveEditing && activeKeyEditTarget === "dhru")) {
+    $("accDhruKeyInput").value = state.account.dhruApiKey || u.dhru_api_key || "";
+  }
   if ($("delModalDesc")) {
     $("delModalDesc").textContent = t("delModalDesc", { user: u.username || "account" });
   }
+  paintAllUserAvatars();
+}
+
+function closeAccountModal() {
+  setAccountKeyEditMode(null);
+  paintAccountModalFields(false);
+  $("accountModal").classList.remove("on");
 }
 
 function openAccountModal() {
@@ -3067,19 +3458,821 @@ function openAccountModal() {
     show("auth");
     return;
   }
-  paintAccountModalFields();
+  setAccountKeyEditMode(null);
+  paintAccountModalFields(false);
   $("accountModal").classList.add("on");
+  syncUserAvatar(true).catch(() => null);
   ApiClient.me(state.account.serverBase, state.account.token)
     .then((resp) => {
       if (resp && resp.data && resp.data.success && resp.data.user) {
         state.account.user = resp.data.user;
         save();
-        if ($("accountModal").classList.contains("on")) paintAccountModalFields();
+        syncUserAvatar(false).catch(() => null);
+        if ($("accountModal").classList.contains("on")) paintAccountModalFields(true);
         if ($("home").classList.contains("on")) paintHome();
         if ($("settings").classList.contains("on")) paintSettings();
       }
     })
     .catch(() => null);
+}
+
+function clearDepositPollTimer() {
+  if (depositPollTimer) {
+    clearTimeout(depositPollTimer);
+    depositPollTimer = 0;
+  }
+}
+
+function stopDepositPoll() {
+  clearDepositPollTimer();
+  if (depositStreamCtrl && typeof depositStreamCtrl.abort === "function") {
+    depositStreamCtrl.abort();
+    depositStreamCtrl = null;
+  }
+}
+
+function closeDepositModal() {
+  stopDepositPoll();
+  if ($("depositModal")) $("depositModal").classList.remove("on");
+}
+
+function selectedGatewayObj() {
+  return depositGateways.find((g) => String(g.id) === String(selectedDepositGateway)) || null;
+}
+
+function paintDepositBalance() {
+  const chip = $("depBalChip");
+  if (chip) chip.textContent = formatCredit(userBalanceNum());
+}
+
+function isDepositOrderConfirmedPaid(data) {
+  if (!data || typeof data !== "object") return false;
+  if (data.paid === true) return true;
+  if (data.paid === false) return false;
+  const st = String(data.status || "").trim().toLowerCase();
+  return st === "paid" || st === "completed" || st === "succeeded" || st === "settled";
+}
+
+function isDepositOrderCancelled(data) {
+  if (!data || typeof data !== "object") return false;
+  if (data.cancelled === true || data.canceled === true) return true;
+  const st = String(data.status || "").trim().toLowerCase();
+  return st === "cancelled" || st === "canceled" || st === "expired" || st === "failed";
+}
+
+async function applyDepositPaidConfirmation(data) {
+  if (!activeDepositOrder || activeDepositOrder.paid) return;
+  activeDepositOrder.paid = true;
+  activeDepositOrder.cancelled = false;
+  activeDepositOrder.status = (data && data.status) || "Paid";
+  if (data && data.notification) activeDepositOrder.notification = data.notification;
+  stopDepositPoll();
+
+  if (data && data.balance !== undefined && data.balance !== null && Number.isFinite(Number(data.balance)) && state.account.user) {
+    state.account.user.balance = Number(data.balance);
+    state.account.user.credit = Number(data.balance);
+  }
+  save();
+  await syncUserProfileAndServices({ force: true }).catch(() => null);
+  paintDepositBalance();
+  paintHome();
+  if ($("accountModal") && $("accountModal").classList.contains("on")) paintAccountModalFields();
+  if ($("settings") && $("settings").classList.contains("on")) paintSettings();
+  renderDepositOrderView();
+
+  const notif = data && data.notification && typeof data.notification === "object" ? data.notification : null;
+  const msgText = (notif && notif.body) || t("depPaidToast", { bal: formatCredit(userBalanceNum()) });
+  const titleText = (notif && notif.title) || t("depStatusPaid");
+  playReadyChime();
+  showToast(msgText);
+  setBanner(msgText, { kind: "ok" });
+  if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+    try {
+      const n = new Notification(`iUnlock Service · ${titleText}`, {
+        body: msgText,
+        icon: "/assets/icon-circle-192.png",
+        tag: `iunlock-deposit-${activeDepositOrder.invoice_id || activeDepositOrder.order_id || Date.now()}`,
+      });
+      n.onclick = () => {
+        try {
+          window.focus();
+        } catch (e) {}
+        n.close();
+      };
+    } catch (e) {}
+  }
+}
+
+function applyDepositCancelledState(data) {
+  if (!activeDepositOrder || activeDepositOrder.paid || activeDepositOrder.cancelled) return;
+  activeDepositOrder.cancelled = true;
+  activeDepositOrder.paid = false;
+  activeDepositOrder.status = (data && data.status) || "Cancelled";
+  stopDepositPoll();
+  renderDepositOrderView();
+  showToast((data && data.message) || t("depStatusCancelled"));
+}
+
+function scheduleDepositPoll(delayMs = 4500) {
+  clearDepositPollTimer();
+  const modal = $("depositModal");
+  if (!modal || !modal.classList.contains("on") || !activeDepositOrder || activeDepositOrder.paid || activeDepositOrder.cancelled) return;
+  depositPollTimer = setTimeout(() => pollDepositStatus(false), delayMs);
+}
+
+function startDepositRealtimeWatch() {
+  stopDepositPoll();
+  const modal = $("depositModal");
+  if (!modal || !modal.classList.contains("on") || !activeDepositOrder || activeDepositOrder.paid || activeDepositOrder.cancelled || !state.account.token) return;
+  const invoiceId = activeDepositOrder.invoice_id || activeDepositOrder.order_id;
+  if (!invoiceId) return;
+
+  scheduleDepositPoll(4500);
+
+  if (typeof ApiClient.streamDepositStatus === "function" && depositStreamFailStreak < 2) {
+    depositStreamCtrl = ApiClient.streamDepositStatus(state.account.serverBase, {
+      token: state.account.token,
+      invoiceId,
+      onEvent(evName, payload) {
+        if (!activeDepositOrder || activeDepositOrder.paid) return;
+        depositStreamFailStreak = 0;
+        if (evName === "deposit_paid" || isDepositOrderConfirmedPaid(payload)) {
+          applyDepositPaidConfirmation(payload);
+        } else if (evName === "deposit_cancelled" || isDepositOrderCancelled(payload)) {
+          applyDepositCancelledState(payload);
+        }
+      },
+      onEnd(statusCode) {
+        depositStreamCtrl = null;
+        if (statusCode === 404 || statusCode === 405 || statusCode === 502) {
+          depositStreamFailStreak += 1;
+          return;
+        }
+        const modalStillOpen = $("depositModal") && $("depositModal").classList.contains("on");
+        if (modalStillOpen && activeDepositOrder && !activeDepositOrder.paid && !activeDepositOrder.cancelled && statusCode === 200) {
+          setTimeout(() => startDepositRealtimeWatch(), 800);
+        }
+      },
+    });
+  }
+}
+
+async function copyDepositValue(val) {
+  const clean = String(val || "").trim();
+  if (!clean) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(clean);
+    }
+    showToast(`${t("depCopyOk")}: ${clean}`);
+  } catch (e) {
+    showToast(clean);
+  }
+}
+
+const DEPOSIT_VND_RATE = 25500;
+
+function resolveDepositVndRate(gw) {
+  const srv = Number(gw && gw.rate_vnd);
+  return Number.isFinite(srv) && srv > 1000 ? srv : DEPOSIT_VND_RATE;
+}
+
+function formatDepositLimit(gw) {
+  const rawMin = Number(gw && gw.min_limit) > 0 ? Number(gw.min_limit) : 1;
+  const rawMax = Number(gw && gw.max_limit) > 0 ? Number(gw.max_limit) : 10000;
+  const cur = String((gw && gw.currency) || "").trim().toUpperCase();
+  const rateVnd = resolveDepositVndRate(gw);
+  const isVnd = cur === "VND" && rawMin >= 1000;
+  if (isVnd) {
+    const min = Math.max(1, Math.ceil(rawMin / rateVnd));
+    const max = rawMax >= 1000 ? Math.max(min, Math.floor(rawMax / rateVnd)) : 10000;
+    const shortLabel = t("depLimitFmt", { min, max });
+    const vndRange = `${Math.round(rawMin).toLocaleString("en-US")}–${Math.round(rawMax).toLocaleString("en-US")} VND`;
+    return { min, max, isVnd: true, rateVnd, shortLabel, label: `${shortLabel} (${vndRange})` };
+  }
+  const shortLabel = t("depLimitFmt", { min: rawMin, max: rawMax });
+  return { min: rawMin, max: rawMax, isVnd: false, rateVnd, shortLabel, label: shortLabel };
+}
+
+function updateDepositLimitHint(gw) {
+  const hintEl = $("depLimitHint");
+  if (!hintEl || !gw) return;
+  const lim = formatDepositLimit(gw);
+  const amt = Number($("depositAmountInput") && $("depositAmountInput").value);
+  if (lim.isVnd && Number.isFinite(amt) && amt >= lim.min && amt <= lim.max) {
+    hintEl.textContent = `${lim.shortLabel} · ≈ ${Math.round(amt * lim.rateVnd).toLocaleString("en-US")} VND`;
+  } else {
+    hintEl.textContent = lim.shortLabel;
+  }
+}
+
+function renderDepositGateways() {
+  const stateEl = $("depositGwState");
+  const listEl = $("depositGwList");
+  const wrapEl = $("depositAmountWrap");
+  if (!stateEl || !listEl || !wrapEl) return;
+
+  if (depositLoadingGw) {
+    stateEl.hidden = false;
+    stateEl.innerHTML = `<span>${escapeHtml(t("depLoadingGw"))}</span>`;
+    listEl.innerHTML = "";
+    wrapEl.hidden = true;
+    return;
+  }
+
+  if (!depositGateways.length) {
+    stateEl.hidden = false;
+    stateEl.innerHTML = `<span>${escapeHtml(t("depNoGw"))}</span><button type="button" class="ghost" id="depositRetryGwBtn" style="height:34px;padding:0 14px;font-size:12px">${escapeHtml(t("depRetryGw"))}</button>`;
+    const retryBtn = $("depositRetryGwBtn");
+    if (retryBtn) retryBtn.onclick = () => loadDepositGateways(true);
+    listEl.innerHTML = "";
+    wrapEl.hidden = true;
+    return;
+  }
+
+  stateEl.hidden = true;
+  stateEl.innerHTML = "";
+  wrapEl.hidden = false;
+
+  if (!selectedGatewayObj()) {
+    selectedDepositGateway = String(depositGateways[0].id);
+  }
+
+  listEl.innerHTML = depositGateways
+    .map((gw) => {
+      const idStr = String(gw.id);
+      const active = idStr === String(selectedDepositGateway);
+      const { label } = formatDepositLimit(gw);
+      const rawCharge = String(gw.charge ?? "").trim();
+      const feePart = rawCharge && rawCharge !== "0" && rawCharge !== "0%" ? ` · ${t("depFeeFmt", { fee: rawCharge })}` : "";
+      const cur = String(gw.currency || "USD").trim();
+      return `
+        <button type="button" class="dep-gw-btn${active ? " on" : ""}" data-gw="${escapeHtml(idStr)}">
+          <span class="dep-gw-info">
+            <span class="dep-gw-name">${escapeHtml(gw.name || idStr)}</span>
+            <span class="dep-gw-sub">${escapeHtml(label + feePart)}</span>
+          </span>
+          <span class="dep-gw-cur">${escapeHtml(cur)}</span>
+        </button>
+      `;
+    })
+    .join("");
+
+  listEl.querySelectorAll("[data-gw]").forEach((btn) => {
+    btn.onclick = () => {
+      selectedDepositGateway = btn.dataset.gw || "";
+      if ($("depositFormErr")) $("depositFormErr").hidden = true;
+      renderDepositGateways();
+    };
+  });
+
+  const activeGw = selectedGatewayObj();
+  if (activeGw) updateDepositLimitHint(activeGw);
+}
+
+async function loadDepositGateways(force = false) {
+  if (!state.account.token) return;
+  if (!force && depositGateways.length) {
+    renderDepositGateways();
+    return;
+  }
+  depositLoadingGw = true;
+  renderDepositGateways();
+  try {
+    const resp = await ApiClient.depositGateways(state.account.serverBase, state.account.token);
+    if (resp && resp.status === 401) {
+      closeDepositModal();
+      state.account.token = "";
+      save();
+      show("auth");
+      showToast(t("toastSessionExpired"));
+      return;
+    }
+    const list = resp && resp.data && Array.isArray(resp.data.data)
+      ? resp.data.data
+      : resp && resp.data && Array.isArray(resp.data.gateways)
+        ? resp.data.gateways
+        : [];
+    depositGateways = list;
+    if (list.length && !selectedGatewayObj()) {
+      const pay2sGw = state.lang === "vi" ? list.find((g) => /pay2s|vietqr/i.test(`${g.name || ""} ${g.currency || ""}`)) : null;
+      selectedDepositGateway = String((pay2sGw || list[0]).id);
+    }
+  } catch (e) {
+    depositGateways = [];
+  } finally {
+    depositLoadingGw = false;
+    renderDepositGateways();
+  }
+}
+
+function buildVietQrDepositRows(rows, order) {
+  const vq = order.vietqr;
+  const qrUrl = String(vq.qr_image || "").trim();
+  const qrHint = t("depScanHintVietQr");
+  if (vq.bank_name || vq.bank_code) rows.push({ label: t("depBankName"), value: String(vq.bank_name || vq.bank_code), copy: "" });
+  if (vq.account_number) rows.push({ label: t("depAccNum"), value: String(vq.account_number), copy: String(vq.account_number) });
+  if (vq.account_name) rows.push({ label: t("depAccName"), value: String(vq.account_name), copy: "" });
+  const rawVnd = String(vq.amount_vnd || order.amount_vnd || "").trim();
+  const fmtVnd = String(order.amount_vnd_fmt || (rawVnd ? `${Math.round(Number(rawVnd) || 0).toLocaleString("en-US")} VND` : "")).trim();
+  if (fmtVnd) rows.push({ label: t("depAmountVnd"), value: fmtVnd, copy: rawVnd || fmtVnd });
+  const memo = String(vq.memo || order.memo || "").trim();
+  if (memo) rows.push({ label: t("depMemo"), value: memo, copy: memo });
+  return { qrUrl, qrHint, rows };
+}
+
+function buildUsdtDepositRows(rows, order, gw) {
+  const u = order.usdt;
+  const isTrc20 = Boolean(gw && /trc\s*20/i.test(`${gw.name || ""} ${gw.currency || ""}`));
+  const network = isTrc20 ? "TRC20" : "BEP20";
+  const addr = isTrc20
+    ? String((gw && gw.wallet_address) || u.trc20_address || u.bep20_address || "").trim()
+    : String((gw && gw.wallet_address) || u.bep20_address || u.trc20_address || "").trim();
+  const qrUrl = isTrc20 && addr
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(addr)}`
+    : String(u.qr_image || (addr ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(addr)}` : "")).trim();
+  const qrHint = t("depScanHintUsdt");
+  rows.push({ label: t("depNetwork"), value: network, copy: "" });
+  if (addr) rows.push({ label: t("depWalletAddr"), value: addr, copy: addr });
+  const usdtAmt = String(u.amount || order.amount_usd || "").trim();
+  if (usdtAmt) rows.push({ label: t("depAmountUsdt"), value: `${usdtAmt} USDT`, copy: usdtAmt });
+  const memo = String(u.memo || order.memo || "").trim();
+  if (memo) rows.push({ label: t("depMemo"), value: memo, copy: memo });
+  return { qrUrl, qrHint, rows };
+}
+
+function buildServerDrivenDepositRows(order) {
+  const rows = [];
+  const orderCode = String(order.order_id || order.invoice_id || "").trim();
+  const srvRows = order.display_rows
+    .filter((r) => r && r.label && r.value !== undefined && r.value !== null && String(r.value).trim() !== "")
+    .map((r) => ({
+      label: String(r.label),
+      value: String(r.value),
+      copy: r.copy ? String(r.copy) : "",
+    }));
+  if (orderCode && !srvRows.some((r) => r.value === orderCode)) {
+    rows.push({ label: t("depOrderId"), value: orderCode, copy: "" });
+  }
+  rows.push(...srvRows);
+  const qrUrl = String(order.qr_image || (order.vietqr && order.vietqr.qr_image) || (order.usdt && order.usdt.qr_image) || "").trim();
+  const isVnd = Boolean(order.vietqr || /pay2s|vietqr|vnd/i.test(String(order.gateway || "")));
+  const isCrypto = Boolean(order.usdt && /usdt|crypto|binance|trc\s*20|bep\s*20/i.test(String(order.gateway || "")));
+  const qrHint = order.qr_hint
+    ? String(order.qr_hint)
+    : isVnd
+      ? t("depScanHintVietQr")
+      : isCrypto
+        ? t("depScanHintUsdt")
+        : t("depScanHintCheckout");
+  return { qrUrl, qrHint, rows };
+}
+
+function buildDepositRows(order, gw) {
+  if (Array.isArray(order.display_rows) && order.display_rows.length) {
+    return buildServerDrivenDepositRows(order);
+  }
+  const rows = [];
+  const orderCode = String(order.order_id || order.invoice_id || "").trim();
+  if (orderCode) rows.push({ label: t("depOrderId"), value: orderCode, copy: "" });
+
+  const gwText = `${(gw && gw.name) || order.gateway || ""} ${(gw && gw.currency) || ""}`;
+  const gwKind = String((gw && gw.gateway_kind) || order.gateway_kind || "").toLowerCase();
+  const isVndGw = gwKind === "vietqr" || /pay2s|vietqr|vnd/i.test(gwText);
+  const isCheckoutGw = gwKind === "checkout_qr" || gwKind === "checkout" || /gsm\s*pay|ipayway|stripe|paypal/i.test(gwText);
+  const isCryptoGw = !isVndGw && !isCheckoutGw && (gwKind === "crypto" || /usdt|crypto|binance|trc\s*20|bep\s*20/i.test(gwText));
+  const hasVietQr = Boolean(order.vietqr && (order.vietqr.account_number || order.vietqr.qr_image || order.vietqr.bank_name));
+  const hasUsdt = Boolean(isCryptoGw && order.usdt && (order.usdt.bep20_address || order.usdt.trc20_address || order.usdt.qr_image || (gw && gw.wallet_address)));
+
+  if (hasVietQr) return buildVietQrDepositRows(rows, order);
+  if (hasUsdt) return buildUsdtDepositRows(rows, order, gw);
+
+  if (order.gateway || (gw && gw.name)) rows.push({ label: "Gateway", value: String(order.gateway || gw.name), copy: "" });
+  if (order.amount_usd) rows.push({ label: t("depAmountLabel"), value: `$${Number(order.amount_usd).toFixed(2)}`, copy: "" });
+  if (gw && gw.account_number) rows.push({ label: t("depAccNum"), value: String(gw.account_number), copy: String(gw.account_number) });
+  if (gw && gw.wallet_address) rows.push({ label: t("depWalletAddr"), value: String(gw.wallet_address), copy: String(gw.wallet_address) });
+  if (order.memo) rows.push({ label: t("depMemo"), value: String(order.memo), copy: String(order.memo) });
+  const qrUrl = String(order.qr_image || "").trim();
+  return { qrUrl, qrHint: qrUrl ? t("depScanHintCheckout") : "", rows };
+}
+
+function renderDepositOrderView() {
+  const order = activeDepositOrder;
+  const formView = $("depositFormView");
+  const orderView = $("depositOrderView");
+  if (!order || !formView || !orderView) return;
+
+  formView.hidden = true;
+  orderView.hidden = false;
+
+  const isPaid = Boolean(order.paid);
+  const isCancelled = !isPaid && Boolean(order.cancelled);
+  const statusBar = $("depositStatusBar");
+  const statusTxt = $("depositStatusText");
+  if (statusBar) {
+    statusBar.classList.toggle("paid", isPaid);
+    statusBar.classList.toggle("cancelled", isCancelled);
+  }
+  if (statusTxt) {
+    statusTxt.textContent = isPaid ? t("depStatusPaid") : isCancelled ? t("depStatusCancelled") : t("depStatusWaiting");
+  }
+
+  const gw = depositGateways.find((g) => String(g.id) === String(order.gateway_id || selectedDepositGateway)) || selectedGatewayObj();
+  const { qrUrl, qrHint, rows } = buildDepositRows(order, gw);
+
+  const qrWrap = $("depositQrWrap");
+  const qrImg = $("depositQrImg");
+  const qrHintEl = $("depositQrHint");
+  const safeQr = /^(?:https?:\/\/|data:image\/)/i.test(qrUrl) ? qrUrl : "";
+  if (qrWrap && qrImg) {
+    if (safeQr && !isPaid && !isCancelled) {
+      qrWrap.hidden = false;
+      qrImg.src = safeQr;
+      if (qrHintEl) qrHintEl.textContent = qrHint;
+    } else {
+      qrWrap.hidden = true;
+      qrImg.removeAttribute("src");
+    }
+  }
+
+  const card = $("depositDetailsCard");
+  if (card) {
+    card.innerHTML = rows
+      .map((row) => {
+        if (row.copy) {
+          return `
+            <button type="button" class="dep-row copyable" data-copy-val="${escapeHtml(row.copy)}" title="${escapeHtml(t("depTapCopy"))}">
+              <span class="dep-row-k">${escapeHtml(row.label)}</span>
+              <span class="dep-row-v"><span>${escapeHtml(row.value)}</span><span class="dep-copy-pill">COPY</span></span>
+            </button>
+          `;
+        }
+        return `
+          <div class="dep-row">
+            <span class="dep-row-k">${escapeHtml(row.label)}</span>
+            <span class="dep-row-v">${escapeHtml(row.value)}</span>
+          </div>
+        `;
+      })
+      .join("");
+    card.querySelectorAll("[data-copy-val]").forEach((btn) => {
+      btn.onclick = () => copyDepositValue(btn.dataset.copyVal);
+    });
+  }
+
+  const checkBtn = $("depositCheckBtn");
+  if (checkBtn) {
+    checkBtn.hidden = isPaid || isCancelled;
+    checkBtn.disabled = depositChecking || isPaid || isCancelled;
+    checkBtn.textContent = depositChecking ? t("depChecking") : t("depBtnCheck");
+  }
+}
+
+async function handleCreateDeposit() {
+  const errEl = $("depositFormErr");
+  const createBtn = $("depositCreateBtn");
+  const gw = selectedGatewayObj();
+  if (!gw) {
+    if (errEl) {
+      errEl.hidden = false;
+      errEl.textContent = t("depErrSelectGw");
+    }
+    return;
+  }
+  const amount = Number($("depositAmountInput") && $("depositAmountInput").value);
+  const { min, max } = formatDepositLimit(gw);
+  if (!Number.isFinite(amount) || amount < min || amount > max) {
+    if (errEl) {
+      errEl.hidden = false;
+      errEl.textContent = t("depErrMinMax", { min, max });
+    }
+    return;
+  }
+  if (errEl) errEl.hidden = true;
+  depositCreating = true;
+  requestOrderNotificationPermissionOnce();
+  if (createBtn) {
+    createBtn.disabled = true;
+    createBtn.textContent = t("depCreating");
+  }
+  try {
+    const resp = await ApiClient.createDeposit(state.account.serverBase, {
+      token: state.account.token,
+      amount,
+      gateway: gw.name || gw.id,
+    });
+    const data = resp && resp.data;
+    if (!resp || resp.status >= 400 || !data || !data.success) {
+      if (resp && resp.status === 401) {
+        closeDepositModal();
+        state.account.token = "";
+        save();
+        show("auth");
+        showToast(t("toastSessionExpired"));
+        return;
+      }
+      if (errEl) {
+        errEl.hidden = false;
+        errEl.textContent = localizeMsg((data && data.message) || t("depErrCreate"));
+      }
+      return;
+    }
+    const initialPaid = isDepositOrderConfirmedPaid(data);
+    activeDepositOrder = Object.assign({ gateway_id: gw.id }, data, {
+      paid: initialPaid,
+      cancelled: isDepositOrderCancelled(data),
+    });
+    renderDepositOrderView();
+    if (!initialPaid && !activeDepositOrder.cancelled) {
+      startDepositRealtimeWatch();
+    }
+  } catch (e) {
+    if (errEl) {
+      errEl.hidden = false;
+      errEl.textContent = t("depErrCreate");
+    }
+  } finally {
+    depositCreating = false;
+    if (createBtn) {
+      createBtn.disabled = false;
+      createBtn.textContent = t("depBtnCreate");
+    }
+  }
+}
+
+async function pollDepositStatus(manual = false) {
+  clearDepositPollTimer();
+  if (!activeDepositOrder || activeDepositOrder.paid || activeDepositOrder.cancelled || !state.account.token) return;
+  const invoiceId = activeDepositOrder.invoice_id || activeDepositOrder.order_id;
+  if (!invoiceId) return;
+  if (manual) {
+    depositChecking = true;
+    renderDepositOrderView();
+  }
+  try {
+    const resp = await ApiClient.depositStatus(state.account.serverBase, {
+      token: state.account.token,
+      invoiceId,
+    });
+    const data = resp && resp.data;
+    if (isDepositOrderConfirmedPaid(data)) {
+      await applyDepositPaidConfirmation(data);
+      return;
+    }
+    if (isDepositOrderCancelled(data)) {
+      applyDepositCancelledState(data);
+      return;
+    }
+    if (data && data.status) {
+      activeDepositOrder.status = data.status;
+    }
+    if (manual) {
+      showToast(t("depStatusWaiting"));
+    }
+  } catch (e) {
+  } finally {
+    depositChecking = false;
+    if (activeDepositOrder && !activeDepositOrder.paid && !activeDepositOrder.cancelled) {
+      if (manual) renderDepositOrderView();
+      scheduleDepositPoll(4500);
+    }
+  }
+}
+
+function resetDepositToForm() {
+  stopDepositPoll();
+  activeDepositOrder = null;
+  if ($("depositFormErr")) $("depositFormErr").hidden = true;
+  if ($("depositFormView")) $("depositFormView").hidden = false;
+  if ($("depositOrderView")) $("depositOrderView").hidden = true;
+  renderDepositGateways();
+}
+
+/* ---------------- Notification Center ---------------- */
+function normalizeNotificationItem(raw, idx = 0) {
+  const obj = raw && typeof raw === "object" ? raw : {};
+  const id = String(obj.id || obj.notification_id || obj.uuid || `${obj.created_at || obj.time || "n"}-${idx}`);
+  const title = String(obj.title || obj.subject || obj.heading || "").trim();
+  const body = String(obj.message || obj.body || obj.content || obj.description || obj.text || "").trim();
+  const type = String(obj.type || obj.level || obj.category || "info").trim().toLowerCase();
+  const createdAt = obj.created_at || obj.createdAt || obj.time || obj.timestamp || obj.date || "";
+  const url = String(obj.url || obj.link || obj.action_url || obj.action || "").trim();
+  const serverRead = obj.is_read === true || obj.is_read === 1 || obj.read === true || obj.read === 1;
+  return { id, title, body, type, createdAt, url, serverRead };
+}
+
+function isNotificationRead(item) {
+  if (!item) return true;
+  if (item.serverRead) return true;
+  return Array.isArray(state.readNotifIds) && state.readNotifIds.includes(String(item.id));
+}
+
+function parseNotificationTimestamp(raw) {
+  if (!raw) return 0;
+  if (typeof raw === "number") return raw < 1e12 ? raw * 1000 : raw;
+  const num = Number(raw);
+  if (Number.isFinite(num) && String(raw).trim().length >= 10) {
+    return num < 1e12 ? num * 1000 : num;
+  }
+  const ms = Date.parse(String(raw));
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function formatNotificationTime(raw) {
+  const ms = parseNotificationTimestamp(raw);
+  if (!ms) return String(raw || "");
+  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (diffSec < 60) return t("notificationsJustNow");
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return t("notificationsMinAgo", { count: diffMin });
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return t("notificationsHourAgo", { count: diffHr });
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay <= 7) return t("notificationsDayAgo", { count: diffDay });
+  try {
+    return new Date(ms).toLocaleDateString(state.lang === "vi" ? "vi-VN" : "en-US", {
+      month: "short",
+      day: "numeric",
+    });
+  } catch (e) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+}
+
+function unreadNotificationsCount() {
+  return (state.notifications || []).filter((item) => !isNotificationRead(item)).length;
+}
+
+function updateNotificationBadge() {
+  const count = unreadNotificationsCount();
+  const badge = $("notifBadge");
+  const btn = $("homeNotifBtn");
+  if (badge) {
+    badge.hidden = count <= 0;
+    badge.textContent = count > 99 ? "99+" : String(count);
+  }
+  if (btn) btn.classList.toggle("has-unread", count > 0);
+}
+
+function markNotificationRead(id) {
+  const key = String(id || "");
+  if (!key) return;
+  if (!Array.isArray(state.readNotifIds)) state.readNotifIds = [];
+  if (!state.readNotifIds.includes(key)) {
+    state.readNotifIds.push(key);
+    save();
+  }
+  updateNotificationBadge();
+}
+
+function renderNotificationsModal() {
+  const listEl = $("notifItems");
+  const emptyEl = $("notifEmpty");
+  const markBtn = $("notifMarkAllBtn");
+  if (!listEl || !emptyEl) return;
+
+  const items = Array.isArray(state.notifications) ? state.notifications : [];
+  const unreadCount = unreadNotificationsCount();
+  if (markBtn) {
+    markBtn.disabled = unreadCount === 0;
+    markBtn.hidden = items.length === 0;
+  }
+
+  if (!items.length) {
+    listEl.innerHTML = "";
+    listEl.hidden = true;
+    emptyEl.hidden = false;
+    return;
+  }
+
+  emptyEl.hidden = true;
+  listEl.hidden = false;
+  listEl.innerHTML = items
+    .map((item) => {
+      const unread = !isNotificationRead(item);
+      const tone =
+        item.type === "promo" || item.type === "offer"
+          ? "promo"
+          : item.type === "success" || item.type === "order" || item.type === "deposit"
+            ? "success"
+            : item.type === "warning" || item.type === "danger" || item.type === "alert"
+              ? "warn"
+              : "info";
+      const timeStr = formatNotificationTime(item.createdAt);
+      const safeUrl = /^https?:\/\//i.test(item.url) ? item.url : "";
+      const iconSvg =
+        tone === "promo"
+          ? ICONS.spark
+          : tone === "success"
+            ? ICONS.check
+            : tone === "warn"
+              ? ICONS.alert
+              : ICONS.bell;
+      return `
+        <article class="notif-item ${unread ? "is-unread" : ""}" data-notif-id="${escapeHtml(item.id)}"${safeUrl ? ` data-notif-url="${escapeHtml(safeUrl)}"` : ""}>
+          <div class="notif-item-ico tone-${tone}" aria-hidden="true">${iconSvg}</div>
+          <div class="notif-item-body">
+            <div class="notif-item-top">
+              <strong class="notif-item-title">${escapeHtml(item.title || t("notificationsTitle"))}</strong>
+              ${unread ? `<span class="notif-unread-dot" aria-hidden="true"></span>` : ""}
+            </div>
+            ${item.body ? `<p class="notif-item-text">${escapeHtml(item.body)}</p>` : ""}
+            <div class="notif-item-meta">
+              ${timeStr ? `<span class="notif-item-time">${escapeHtml(timeStr)}</span>` : ""}
+              ${safeUrl ? `<span class="notif-item-link">${escapeHtml(t("notificationsActionView"))}</span>` : ""}
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  listEl.querySelectorAll(".notif-item").forEach((el) => {
+    el.onclick = () => {
+      const id = el.dataset.notifId;
+      const url = el.dataset.notifUrl;
+      markNotificationRead(id);
+      el.classList.remove("is-unread");
+      const dot = el.querySelector(".notif-unread-dot");
+      if (dot) dot.remove();
+      if (markBtn) markBtn.disabled = unreadNotificationsCount() === 0;
+      if (url && /^https?:\/\//i.test(url)) {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    };
+  });
+}
+
+async function syncNotifications() {
+  if (!state.account.token || typeof ApiClient.notifications !== "function") return false;
+  const resp = await ApiClient.notifications(state.account.serverBase, state.account.token).catch(() => null);
+  if (!resp || !resp.data || !resp.data.success || !Array.isArray(resp.data.data)) return false;
+  state.notifications = resp.data.data.map((item, idx) => normalizeNotificationItem(item, idx));
+  save();
+  updateNotificationBadge();
+  if ($("notifModal") && $("notifModal").classList.contains("on")) {
+    renderNotificationsModal();
+  }
+  return true;
+}
+
+function openNotificationsModal() {
+  if (!state.account.token || !state.account.user) {
+    show("auth");
+    return;
+  }
+  renderNotificationsModal();
+  if ($("notifModal")) $("notifModal").classList.add("on");
+  syncNotifications().catch(() => null);
+}
+
+function closeNotificationsModal() {
+  if ($("notifModal")) $("notifModal").classList.remove("on");
+}
+
+function markAllNotificationsRead() {
+  const items = Array.isArray(state.notifications) ? state.notifications : [];
+  if (!Array.isArray(state.readNotifIds)) state.readNotifIds = [];
+  let changed = false;
+  items.forEach((item) => {
+    const key = String(item.id);
+    if (!state.readNotifIds.includes(key)) {
+      state.readNotifIds.push(key);
+      changed = true;
+    }
+  });
+  if (changed) save();
+  updateNotificationBadge();
+  renderNotificationsModal();
+  showToast(t("notificationsAllReadToast"));
+}
+
+function openDepositModal() {
+  if (!state.account.token || !state.account.user) {
+    show("auth");
+    return;
+  }
+  paintDepositBalance();
+  if ($("depositFormErr")) $("depositFormErr").hidden = true;
+  if (activeDepositOrder && (activeDepositOrder.paid || activeDepositOrder.cancelled)) {
+    activeDepositOrder = null;
+  }
+  $("depositModal").classList.add("on");
+  if (activeDepositOrder && !activeDepositOrder.paid && !activeDepositOrder.cancelled) {
+    renderDepositOrderView();
+    startDepositRealtimeWatch();
+  } else {
+    if ($("depositFormView")) $("depositFormView").hidden = false;
+    if ($("depositOrderView")) $("depositOrderView").hidden = true;
+    const amtEl = $("depositAmountInput");
+    if (amtEl && !amtEl.value.trim()) {
+      amtEl.value = "10";
+      if ($("depositPresets")) {
+        $("depositPresets").querySelectorAll("[data-amt]").forEach((b) => b.classList.toggle("on", b.dataset.amt === "10"));
+      }
+    }
+    loadDepositGateways(false);
+  }
 }
 
 function openLegalModal(kind) {
@@ -3111,11 +4304,19 @@ async function performSignOutAndWipe(wipeLocalCards, opts = {}) {
   const serverBase = state.account.serverBase;
   clearTimeout(bgOrderMonitorTimer);
   bgOrderMonitorTimer = 0;
+  stopDepositPoll();
+  depositGateways = [];
+  selectedDepositGateway = "";
+  activeDepositOrder = null;
   sessionPassForBio = "";
+  closeDepositModal();
   $("accountModal").classList.remove("on");
   $("deleteAccountModal").classList.remove("on");
   state.account.token = "";
   state.account.user = null;
+  state.account.avatarUrl = "";
+  avatarSyncInFlight = "";
+  avatarSyncedKey = "";
   state.account.phpApiKey = "";
   state.account.dhruApiKey = "";
   state.account.pendingToken = "";
@@ -3143,6 +4344,7 @@ async function performSignOutAndWipe(wipeLocalCards, opts = {}) {
   } else {
     save();
   }
+  paintAllUserAvatars();
   if (!opts.skipLogout) {
     ApiClient.logout(serverBase, token).catch(() => null);
   }
@@ -3190,6 +4392,11 @@ async function boot() {
   });
 
   setIcon("homeMenuBtn", ICONS.menu);
+  setIcon("homeNotifIco", ICONS.bell);
+  setIcon("notifModalHeadIco", ICONS.bell);
+  setIcon("notifEmptyIco", ICONS.bell);
+  setIcon("notifModalClose", ICONS.close);
+  updateNotificationBadge();
   setIcon("authMenuBtn", ICONS.menu);
   setIcon("slideMenuClose", ICONS.close);
   setIcon("drawerHomeIco", ICONS.order);
@@ -3219,7 +4426,7 @@ async function boot() {
   setIcon("bannerClose", ICONS.close);
   setIcon("histFabIco", ICONS.history);
   setIcon("pasteFabIco", ICONS.paste);
-  setIcon("installFabIco", ICONS.install);
+  setIcon("depositFabIco", ICONS.wallet);
   setIcon("shareResultBtn", ICONS.share);
   setIcon("backHome", ICONS.back);
   setIcon("histBack", ICONS.back);
@@ -3234,6 +4441,10 @@ async function boot() {
   setIcon("exportSetIco", ICONS.download);
   setIcon("closeSheet", ICONS.close);
   setIcon("accountClose", ICONS.close);
+  setIcon("depositClose", ICONS.close);
+  setIcon("accPhpChangeBtn", ICONS.changeKey);
+  setIcon("accDhruChangeBtn", ICONS.changeKey);
+  setAccountKeyEditMode(null);
   setIcon("deleteAccClose", ICONS.close);
   setIcon("localToolClose", ICONS.close);
   setIcon("legalClose", ICONS.close);
@@ -3269,7 +4480,11 @@ async function boot() {
       } else {
         state.account.token = "";
         state.account.user = null;
+        state.account.avatarUrl = "";
+        avatarSyncInFlight = "";
+        avatarSyncedKey = "";
         save();
+        paintAllUserAvatars();
         show("auth");
       }
     }, 450);
@@ -3295,7 +4510,7 @@ function startBackgroundSyncLoop() {
     } finally {
       catalogBgSyncInFlight = false;
     }
-  }, 90000);
+  }, 20000);
 }
 
 /* ---------------- DOM Listeners ---------------- */
@@ -3496,7 +4711,6 @@ if ($("authFaceIdBtn")) $("authFaceIdBtn").onclick = handleFaceIdLogin;
 });
 
 $("authInstallBtn").onclick = triggerInstallPrompt;
-$("installAppFab").onclick = triggerInstallPrompt;
 $("installAppCard").onclick = openInstallModal;
 $("installClose").onclick = $("installOkBtn").onclick = () => $("installModal").classList.remove("on");
 $("installNowBtn").onclick = triggerInstallPrompt;
@@ -3531,12 +4745,14 @@ $("onboard").addEventListener("click", (e) => {
 // Close modal on backdrop click
 document.querySelectorAll(".modal-bg").forEach((bg) => {
   bg.addEventListener("click", (e) => {
-    if (e.target === bg) bg.classList.remove("on");
+    if (e.target !== bg) return;
+    if (bg.id === "accountModal") closeAccountModal();
+    else if (bg.id === "depositModal") closeDepositModal();
+    else bg.classList.remove("on");
   });
 });
 
 // Home Actions
-$("topAccountChip").onclick = openAccountModal;
 $("walletStrip").onclick = (e) => {
   if (e.target.closest("#refreshWalletBtn")) return;
   openAccountModal();
@@ -3548,7 +4764,44 @@ $("walletStrip").addEventListener("keydown", (e) => {
   }
 });
 $("accountCard").onclick = openAccountModal;
-$("accountClose").onclick = () => $("accountModal").classList.remove("on");
+$("accountClose").onclick = closeAccountModal;
+if ($("homeNotifBtn")) $("homeNotifBtn").onclick = openNotificationsModal;
+if ($("notifModalClose")) $("notifModalClose").onclick = closeNotificationsModal;
+if ($("notifMarkAllBtn")) $("notifMarkAllBtn").onclick = markAllNotificationsRead;
+if ($("notifModal")) {
+  $("notifModal").addEventListener("click", (e) => {
+    if (e.target === $("notifModal")) closeNotificationsModal();
+  });
+}
+if ($("depositBtn")) $("depositBtn").onclick = openDepositModal;
+if ($("depositClose")) $("depositClose").onclick = closeDepositModal;
+if ($("depositPresets")) {
+  $("depositPresets").querySelectorAll("[data-amt]").forEach((btn) => {
+    btn.onclick = () => {
+      const amt = btn.dataset.amt || "";
+      if ($("depositAmountInput")) $("depositAmountInput").value = amt;
+      $("depositPresets").querySelectorAll("[data-amt]").forEach((b) => b.classList.toggle("on", b === btn));
+      if ($("depositFormErr")) $("depositFormErr").hidden = true;
+      updateDepositLimitHint(selectedGatewayObj());
+    };
+  });
+}
+if ($("depositAmountInput")) {
+  $("depositAmountInput").addEventListener("input", () => {
+    const val = $("depositAmountInput").value.trim();
+    if ($("depositPresets")) {
+      $("depositPresets").querySelectorAll("[data-amt]").forEach((b) => b.classList.toggle("on", b.dataset.amt === val));
+    }
+    if ($("depositFormErr")) $("depositFormErr").hidden = true;
+    updateDepositLimitHint(selectedGatewayObj());
+  });
+  $("depositAmountInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") handleCreateDeposit();
+  });
+}
+if ($("depositCreateBtn")) $("depositCreateBtn").onclick = handleCreateDeposit;
+if ($("depositCheckBtn")) $("depositCheckBtn").onclick = () => pollDepositStatus(true);
+if ($("depositNewBtn")) $("depositNewBtn").onclick = resetDepositToForm;
 $("accountDeleteBtn").onclick = () => {
   const uname = (state.account.user && state.account.user.username) || "account";
   $("accountModal").classList.remove("on");
@@ -3635,20 +4888,50 @@ $("refreshWalletBtn").onclick = $("accountRefreshBtn").onclick = async () => {
 };
 
 $("accountLogoutBtn").onclick = () => performSignOutAndWipe(false);
+if ($("accPhpChangeBtn")) {
+  $("accPhpChangeBtn").onclick = () => {
+    if (activeKeyEditTarget === "php") {
+      paintAccountModalFields(false);
+      setAccountKeyEditMode(null);
+    } else {
+      paintAccountModalFields(false);
+      setAccountKeyEditMode("php");
+    }
+  };
+}
+if ($("accDhruChangeBtn")) {
+  $("accDhruChangeBtn").onclick = () => {
+    if (activeKeyEditTarget === "dhru") {
+      paintAccountModalFields(false);
+      setAccountKeyEditMode(null);
+    } else {
+      paintAccountModalFields(false);
+      setAccountKeyEditMode("dhru");
+    }
+  };
+}
+if ($("accCancelKeysBtn")) {
+  $("accCancelKeysBtn").onclick = () => {
+    paintAccountModalFields(false);
+    setAccountKeyEditMode(null);
+  };
+}
 if ($("accSaveKeysBtn")) {
   $("accSaveKeysBtn").onclick = async () => {
     const phpVal = ($("accPhpKeyInput") && $("accPhpKeyInput").value.trim()) || "";
     const dhruVal = ($("accDhruKeyInput") && $("accDhruKeyInput").value.trim()) || "";
     const autoPhp = (state.account.user && (state.account.user.php_api_key || state.account.user.api_key)) || "";
+    const autoDhru = (state.account.user && state.account.user.dhru_api_key) || "";
     state.account.phpApiKey = phpVal && phpVal !== autoPhp ? phpVal : "";
-    state.account.dhruApiKey = dhruVal;
+    state.account.dhruApiKey = dhruVal && dhruVal !== autoDhru ? dhruVal : "";
     save();
+    setAccountKeyEditMode(null);
     $("accSaveKeysBtn").disabled = true;
     try {
       const ok = await syncUserProfileAndServices();
       if (ok) {
         paintHome();
-        paintAccountModalFields();
+        paintAccountModalFields(false);
         paintSettings();
         showToast(t("toastKeysSaved", { count: state.services.length }));
       } else {
@@ -3668,12 +4951,13 @@ if ($("bannerAct")) {
 }
 $("openServices").onclick = () => {
   $("filter").value = "";
-  const needsSync = state.services.length === 0 || Date.now() - state.lastSvcSyncAt > 15000;
+  const needsSync = state.services.length === 0 || Date.now() - state.lastSvcSyncAt > 2000;
   if (!catalogBgSyncInFlight && state.account.token && needsSync) {
     catalogBgSyncInFlight = true;
     renderCatalog();
     $("sheet").classList.add("on");
-    syncUserProfileAndServices({ force: state.services.length === 0 })
+    requestAnimationFrame(syncCatTabsScrollNav);
+    syncUserProfileAndServices({ force: true })
       .then((ok) => {
         if (ok) paintHome();
       })
@@ -3686,6 +4970,7 @@ $("openServices").onclick = () => {
   }
   renderCatalog();
   $("sheet").classList.add("on");
+  requestAnimationFrame(syncCatTabsScrollNav);
 };
 $("closeSheet").onclick = () => $("sheet").classList.remove("on");
 $("sheet").addEventListener("click", (e) => {
@@ -3746,7 +5031,7 @@ $("quickPasteBtn").onclick = async () => {
     id: String(Date.now()),
     serviceId: svc.id,
     service: svc.name,
-    price: svc.price,
+    price: 0,
     identifier: rawId() || "353551774800341",
     status: clip && clip.includes(":") ? "saved" : "pending",
     at: Date.now(),
@@ -3766,7 +5051,6 @@ $("shareResultBtn").onclick = () => {
   if ($("savePngBtn")) $("savePngBtn").click();
   else showToast(t("toastWaitExportPng"));
 };
-$("pollLiveBtn").onclick = () => state.handoff && pollLiveOrder(state.handoff);
 $("pasteClipBtn").onclick = async () => {
   try {
     const text = (await navigator.clipboard.readText()).trim();
@@ -3885,13 +5169,17 @@ $("exportHistBtn").onclick = async () => {
 
 async function refreshOnResume() {
   if (document.hidden || !state.account.token) return;
+  if ($("depositModal") && $("depositModal").classList.contains("on") && activeDepositOrder && !activeDepositOrder.paid && !activeDepositOrder.cancelled) {
+    pollDepositStatus(false);
+    if (!depositStreamCtrl) startDepositRealtimeWatch();
+  }
   if (state.history.some(isOrderPending)) {
     schedulePendingOrdersMonitor(600);
   }
-  if (catalogBgSyncInFlight || Date.now() - state.lastSvcSyncAt <= 15000) return;
+  if (catalogBgSyncInFlight || Date.now() - state.lastSvcSyncAt <= 2000) return;
   catalogBgSyncInFlight = true;
   try {
-    const ok = await syncUserProfileAndServices();
+    const ok = await syncUserProfileAndServices({ force: true });
     if (ok) {
       if ($("home").classList.contains("on")) paintHome();
       if ($("sheet").classList.contains("on")) renderCatalog();
