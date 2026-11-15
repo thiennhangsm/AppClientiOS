@@ -2904,10 +2904,11 @@ function paintHistory() {
         isLive: true,
       }));
 
-  $("histSearchWrap").hidden = sourceList.length < 3;
+  $("histSearchWrap").hidden = sourceList.length === 0;
   const q = (state.histSearch || "").trim().toLowerCase();
+  const qNoHash = q.replace(/^#/, "");
   const rows = sourceList.filter(
-    (h) => !q || `${h.service} ${h.identifier} ${h.orderId || ""} ${h.report || ""}`.toLowerCase().includes(q)
+    (h) => !q || `${h.service} ${h.identifier} ${h.orderId || ""} ${h.report || ""}`.toLowerCase().includes(qNoHash)
   );
 
   if (!rows.length) {
@@ -3068,6 +3069,33 @@ function paintSettings() {
 /* ---------------- Check Execution (Live Price Guard + Credit Deduction) ---------------- */
 let lastBulkResults = [];
 
+function formatBulkReportText(rawReport, svcName, idVal) {
+  const raw = String(rawReport || "").trim();
+  if (!raw) return "";
+  try {
+    const parsed = parseReport(raw, { service: svcName, identifier: idVal });
+    if (parsed && parsed.ok && Array.isArray(parsed.sections) && parsed.sections.length) {
+      const lines = [];
+      parsed.sections.forEach((sec) => {
+        (sec.rows || []).forEach((row) => {
+          const k = String(row.k || "").trim();
+          const v = String(row.v || "").trim();
+          if (k && v) lines.push(`${k}: ${v}`);
+          else if (v) lines.push(v);
+        });
+      });
+      if (lines.length) return lines.join("\n");
+    }
+  } catch (e) {}
+  return raw
+    .replace(/<\s*br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|tr|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 function openBulkResultModal(results, svc) {
   lastBulkResults = results;
   const okCount = results.filter((r) => r.ok).length;
@@ -3088,8 +3116,13 @@ function openBulkResultModal(results, svc) {
     listEl.innerHTML = results
       .map((r) => {
         const cls = r.ok ? "ok" : "err";
-        const label = r.ok ? (r.statusText || "Submitted") : (r.error || "Failed");
-        return `<div class="bulk-result-row"><span class="bulk-id">${escapeHtml(r.id)}</span><span class="bulk-st ${cls}">${escapeHtml(label)}</span></div>`;
+        const label = r.ok ? (r.statusText || "OK") : (r.error || "Failed");
+        const bodyHtml = r.reportText
+          ? `<div class="bulk-row-body">${escapeHtml(r.reportText)}</div>`
+          : !r.ok && r.error
+            ? `<div class="bulk-row-body" style="color:var(--orange)">${escapeHtml(r.error)}</div>`
+            : "";
+        return `<div class="bulk-result-row"><div class="bulk-row-head"><span class="bulk-id">${escapeHtml(r.id)}</span><span class="bulk-st ${cls}">${escapeHtml(label)}</span></div>${bodyHtml}</div>`;
       })
       .join("");
   }
@@ -3166,13 +3199,37 @@ async function runBulkCheck(svc, collected) {
           servicePrice: svc.price,
           token: state.account.token,
         });
-        const ok = Boolean(resp && resp.status < 400 && resp.data && resp.data.success !== false);
-        const orderRef = resp && resp.data && (resp.data.order_id || resp.data.referenceid || resp.data.id || "");
+        const apiResult = (resp && resp.data) || {};
+        const ok = Boolean(resp && resp.status < 400 && apiResult.ok !== false && apiResult.success !== false);
+        const orderId = apiResult.orderId || apiResult.order_id || apiResult.referenceid || apiResult.id || "";
+        const rawReport = apiResult.rawReport || apiResult.result || apiResult.reply || "";
+        const reportText = ok ? formatBulkReportText(rawReport, svc.name, idVal) : "";
+        const orderStatus = apiResult.status || (rawReport ? "Completed" : "In Process");
+        if (ok) {
+          const chargedPrice =
+            apiResult.chargedPrice !== null && apiResult.chargedPrice !== undefined && Number.isFinite(Number(apiResult.chargedPrice))
+              ? Number(apiResult.chargedPrice)
+              : Number(svc.price || 0);
+          state.history.unshift({
+            id: `${Date.now()}_${idx}`,
+            orderId: orderId || null,
+            orderStatus,
+            apiSource: apiResult.apiSource || svc.apiSource || "",
+            serviceId: svc.id,
+            service: svc.name,
+            price: chargedPrice,
+            identifier: idVal,
+            status: rawReport ? "saved" : "pending",
+            at: Date.now(),
+            report: rawReport,
+          });
+        }
         results[idx] = {
           id: idVal,
           ok,
-          statusText: orderRef ? `#${orderRef}` : "OK",
-          error: !ok ? localizeServerMessage((resp && resp.data && (resp.data.message || resp.data.error)) || "Failed") : "",
+          reportText,
+          statusText: orderId ? `#${orderId}${rawReport ? "" : ` · ${orderStatus}`}` : orderStatus,
+          error: !ok ? localizeServerMessage(apiResult.error || apiResult.message || "Failed") : "",
         };
       } catch (err) {
         results[idx] = {
@@ -3190,6 +3247,7 @@ async function runBulkCheck(svc, collected) {
 
   try {
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
+    save();
     await syncUserProfileAndServices({ force: true }).catch(() => false);
     await syncOrders(true).catch(() => false);
   } finally {
@@ -5014,7 +5072,9 @@ if ($("bulkResultClose")) {
 }
 if ($("bulkCopyBtn")) {
   $("bulkCopyBtn").onclick = async () => {
-    const text = lastBulkResults.map((r) => `${r.id}\t${r.ok ? r.statusText : r.error}`).join("\n");
+    const text = lastBulkResults
+      .map((r) => `${r.id}\t${r.ok ? r.statusText : r.error}${r.reportText ? `\n${r.reportText}` : ""}`)
+      .join("\n\n");
     try {
       await navigator.clipboard.writeText(text);
       showToast(t("bulkCopiedToast"));

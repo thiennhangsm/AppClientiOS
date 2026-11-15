@@ -1224,23 +1224,40 @@ html[data-theme="light"] .panel {
 }
 
 .bulk-result-list {
-  max-height: 260px;
+  max-height: 52vh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding-right: 2px;
 }
 .bulk-result-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
   background: var(--field);
   border: 1px solid var(--line);
   font-size: 12px;
+}
+.bulk-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bulk-row-body {
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text);
+  white-space: pre-line;
+  word-break: break-word;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
 }
 .bulk-result-row .bulk-id {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -3792,23 +3809,40 @@ html[data-theme="light"] .row:hover {
 }
 
 .bulk-result-list {
-  max-height: 260px;
+  max-height: 52vh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding-right: 2px;
 }
 .bulk-result-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
   background: var(--field);
   border: 1px solid var(--line);
   font-size: 12px;
+}
+.bulk-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bulk-row-body {
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text);
+  white-space: pre-line;
+  word-break: break-word;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
 }
 .bulk-result-row .bulk-id {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
