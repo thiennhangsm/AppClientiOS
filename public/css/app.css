@@ -946,6 +946,9 @@ html[data-theme="light"] .wallet-strip {
   gap: 7px;
   min-width: 0;
 }
+.svc-inputs-wrap[hidden] {
+  display: none;
+}
 .svc-field-group {
   display: flex;
   flex-direction: column;

@@ -1894,12 +1894,15 @@ function paintHome() {
 
   const kickerEl = $("homePanelKicker");
   if (kickerEl) {
-    const labelTxt = svc.isRent && !collected.fields.length
-      ? t("panelOrderReady")
-      : collected.fields.length > 1
-        ? t("panelServiceInputs")
-        : (collected.fields[0].label || t("fieldImeiSerial")).toUpperCase();
-    kickerEl.innerHTML = `<b>◆</b> ${escapeHtml(labelTxt)}`;
+    kickerEl.hidden = collected.hasDeviceField;
+    if (!collected.hasDeviceField) {
+      const labelTxt = svc.isRent && !collected.fields.length
+        ? t("panelOrderReady")
+        : collected.fields.length > 1
+          ? t("panelServiceInputs")
+          : (collected.fields[0].label || t("fieldImeiSerial")).toUpperCase();
+      kickerEl.innerHTML = `<b>◆</b> ${escapeHtml(labelTxt)}`;
+    }
   }
 
   const hasService = Boolean(svc && svc.id);
