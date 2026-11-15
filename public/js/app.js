@@ -3095,9 +3095,9 @@ function buildBulkReportPayload(rawReport, svcName, idVal) {
       const lines = [];
       const htmlLines = [];
       parsed.sections.forEach((sec) => {
-        (sec.rows || []).forEach((row) => {
-          const k = String(row.k || "").trim();
-          const v = String(row.v || "").trim();
+        (sec.items || sec.rows || []).forEach((row) => {
+          const k = String(row.key || row.k || "").trim();
+          const v = String(row.value || row.v || "").trim();
           if (!k && !v) return;
           lines.push(k && v ? `${k}: ${v}` : v);
           const vTone = classifyBulkValueTone(k, v, row.tone);
