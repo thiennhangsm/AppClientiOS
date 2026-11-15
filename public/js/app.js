@@ -18,6 +18,22 @@ function isNativeAppRuntime() {
   return Boolean(ApiClient && typeof ApiClient.isNativeCapacitor === "function" && ApiClient.isNativeCapacitor());
 }
 
+function isAppStoreSafeService(svc) {
+  if (!svc || typeof svc !== "object") return false;
+  const hay = [svc.title, svc.group, svc.category, svc.description].filter(Boolean).join(" ").toLowerCase();
+  const isPureLookup = /\b(check|checker|status|lookup|info|warranty|gsx|carrier|blacklist|gsma|sold by|specs|model)\b/i.test(hay);
+  const hasBypassAction = /\b(bypass|remove|removal|fmi\s*off|icloud\s*off|activation\s*lock\s*off|frp|mdm\s*bypass|passcode\s*bypass|jailbreak|unbar|clean\s*imei|relock)\b/i.test(hay);
+  if (hasBypassAction) return false;
+  const hasUnlockWord = /\b(unlock|network\s*unlock|carrier\s*unlock|sim\s*unlock)\b/i.test(hay);
+  if (hasUnlockWord && !isPureLookup) return false;
+  return true;
+}
+
+function filterServicesForAppStore(services) {
+  const list = Array.isArray(services) ? services : [];
+  return isNativeAppRuntime() ? list.filter(isAppStoreSafeService) : list;
+}
+
 async function shareOrDownloadBlob({ blob, fileName, title, text, toastKey } = {}) {
   if (!blob) return false;
   const safeName = fileName || "iunlock-export.dat";
@@ -1594,14 +1610,15 @@ async function syncUserProfileAndServices(opts = {}) {
       }
     }
     if (hasValidCatalog) {
-      state.services = svcData.services;
+      const filteredServices = filterServicesForAppStore(svcData.services);
+      state.services = filteredServices;
       state.groups = svcData.groups || [];
       state.lastSvcSyncAt = Date.now();
       state.lastSyncStatus = 200;
       const uname = (state.account.user && state.account.user.username) || "account";
       const urole = (state.account.user && state.account.user.role) || "User";
-      state.source = `@${uname} (${urole}) · ${svcData.services.length} services`;
-      if (svcData.services.length === 0) {
+      state.source = `@${uname} (${urole}) · ${filteredServices.length} services`;
+      if (filteredServices.length === 0) {
         state.serviceId = 0;
         state.fieldValues = {};
       } else if (!state.services.some((s) => Number(s.id) === Number(state.serviceId))) {
@@ -4577,6 +4594,7 @@ function markAllNotificationsRead() {
 }
 
 function openDepositModal() {
+  if (isNativeAppRuntime()) return;
   if (!state.account.token || !state.account.user) {
     show("auth");
     return;
@@ -4818,6 +4836,7 @@ async function triggerInstallPrompt() {
 /* ---------------- Boot & Events ---------------- */
 async function boot() {
   document.documentElement.classList.toggle("native-app", isNativeAppRuntime());
+  if ($("depositBtn")) $("depositBtn").hidden = isNativeAppRuntime();
   document.querySelectorAll("#splashMark, #authMark, #homeMark, #checkMark, #lockMark, #drawerMark").forEach((el) => {
     el.innerHTML = makeMark(el.id === "authMark" ? 112 : el.id === "checkMark" ? 54 : el.id === "drawerMark" ? 38 : 68);
   });

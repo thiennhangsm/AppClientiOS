@@ -1665,6 +1665,7 @@ select:-webkit-autofill {
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease, opacity 0.22s ease, box-shadow 0.22s ease;
 }
 .go[hidden],
+#depositBtn[hidden],
 #installNowBtn[hidden],
 #installProfileLink[hidden] {
   display: none !important;

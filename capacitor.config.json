@@ -1,6 +1,6 @@
 {
   "appId": "com.iunlockteam.service",
-  "appName": "iUnlock Service",
+  "appName": "iUT Device Check",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {
