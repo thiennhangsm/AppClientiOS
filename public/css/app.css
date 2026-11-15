@@ -1242,7 +1242,18 @@ html[data-theme="light"] .panel {
   border-radius: 12px;
   background: var(--field);
   border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
   font-size: 12px;
+}
+.bulk-result-row.tone-clear {
+  border-color: rgba(16, 185, 129, 0.32);
+  border-left-color: var(--green);
+  background: rgba(16, 185, 129, 0.05);
+}
+.bulk-result-row.tone-alert {
+  border-color: rgba(239, 68, 68, 0.36);
+  border-left-color: var(--red);
+  background: rgba(239, 68, 68, 0.06);
 }
 .bulk-row-head {
   display: flex;
@@ -1252,12 +1263,41 @@ html[data-theme="light"] .panel {
 }
 .bulk-row-body {
   font-size: 12px;
-  line-height: 1.48;
+  line-height: 1.55;
   color: var(--text);
   white-space: pre-line;
   word-break: break-word;
   padding-top: 6px;
   border-top: 1px dashed var(--line);
+}
+.bulk-kv-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 1px 0;
+}
+.bulk-kv-k {
+  color: var(--muted);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.bulk-kv-v {
+  color: var(--text);
+  font-weight: 650;
+  text-align: right;
+}
+.bulk-kv-v.good {
+  color: var(--green);
+  font-weight: 750;
+}
+.bulk-kv-v.bad {
+  color: var(--red);
+  font-weight: 750;
+}
+.bulk-kv-v.warn {
+  color: var(--orange);
+  font-weight: 750;
 }
 .bulk-result-row .bulk-id {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -3827,7 +3867,18 @@ html[data-theme="light"] .row:hover {
   border-radius: 12px;
   background: var(--field);
   border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
   font-size: 12px;
+}
+.bulk-result-row.tone-clear {
+  border-color: rgba(16, 185, 129, 0.32);
+  border-left-color: var(--green);
+  background: rgba(16, 185, 129, 0.05);
+}
+.bulk-result-row.tone-alert {
+  border-color: rgba(239, 68, 68, 0.36);
+  border-left-color: var(--red);
+  background: rgba(239, 68, 68, 0.06);
 }
 .bulk-row-head {
   display: flex;
@@ -3837,12 +3888,41 @@ html[data-theme="light"] .row:hover {
 }
 .bulk-row-body {
   font-size: 12px;
-  line-height: 1.48;
+  line-height: 1.55;
   color: var(--text);
   white-space: pre-line;
   word-break: break-word;
   padding-top: 6px;
   border-top: 1px dashed var(--line);
+}
+.bulk-kv-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 1px 0;
+}
+.bulk-kv-k {
+  color: var(--muted);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.bulk-kv-v {
+  color: var(--text);
+  font-weight: 650;
+  text-align: right;
+}
+.bulk-kv-v.good {
+  color: var(--green);
+  font-weight: 750;
+}
+.bulk-kv-v.bad {
+  color: var(--red);
+  font-weight: 750;
+}
+.bulk-kv-v.warn {
+  color: var(--orange);
+  font-weight: 750;
 }
 .bulk-result-row .bulk-id {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

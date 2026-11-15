@@ -3069,31 +3069,64 @@ function paintSettings() {
 /* ---------------- Check Execution (Live Price Guard + Credit Deduction) ---------------- */
 let lastBulkResults = [];
 
-function formatBulkReportText(rawReport, svcName, idVal) {
+function classifyBulkValueTone(key, val, rowTone) {
+  const tNorm = String(rowTone || "").toLowerCase();
+  if (tNorm === "good" || tNorm === "ok" || tNorm === "clear") return "good";
+  if (tNorm === "bad" || tNorm === "alert" || tNorm === "danger") return "bad";
+  if (tNorm === "warn" || tNorm === "warning") return "warn";
+  const k = String(key || "").toLowerCase();
+  const v = String(val || "").trim().toLowerCase();
+  if (/^(off|clean|unlocked|clear|no|valid|passed|none|disabled)$/.test(v)) return "good";
+  if (/^(on|locked|lost|stolen|blacklisted|barred|blocked|failed|rejected)$/.test(v)) {
+    if (k.includes("warranty") || k.includes("applecare")) return "good";
+    return "bad";
+  }
+  if (/\b(clean|unlocked|find my.*off|fmi.*off)\b/.test(v)) return "good";
+  if (/\b(lost|stolen|blacklisted|locked|find my.*on|fmi.*on)\b/.test(v)) return "bad";
+  return "";
+}
+
+function buildBulkReportPayload(rawReport, svcName, idVal) {
   const raw = String(rawReport || "").trim();
-  if (!raw) return "";
+  if (!raw) return { text: "", html: "", tone: "" };
   try {
     const parsed = parseReport(raw, { service: svcName, identifier: idVal });
     if (parsed && parsed.ok && Array.isArray(parsed.sections) && parsed.sections.length) {
       const lines = [];
+      const htmlLines = [];
       parsed.sections.forEach((sec) => {
         (sec.rows || []).forEach((row) => {
           const k = String(row.k || "").trim();
           const v = String(row.v || "").trim();
-          if (k && v) lines.push(`${k}: ${v}`);
-          else if (v) lines.push(v);
+          if (!k && !v) return;
+          lines.push(k && v ? `${k}: ${v}` : v);
+          const vTone = classifyBulkValueTone(k, v, row.tone);
+          if (k && v) {
+            htmlLines.push(
+              `<div class="bulk-kv-line"><span class="bulk-kv-k">${escapeHtml(k)}</span><span class="bulk-kv-v ${vTone}">${escapeHtml(v)}</span></div>`
+            );
+          } else {
+            htmlLines.push(`<div class="bulk-kv-line"><span class="bulk-kv-v ${vTone}">${escapeHtml(v)}</span></div>`);
+          }
         });
       });
-      if (lines.length) return lines.join("\n");
+      if (lines.length) {
+        return {
+          text: lines.join("\n"),
+          html: htmlLines.join(""),
+          tone: (parsed.verdict && parsed.verdict.tone) || "",
+        };
+      }
     }
   } catch (e) {}
-  return raw
+  const cleanText = raw
     .replace(/<\s*br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|tr|li|h[1-6])>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+  return { text: cleanText, html: escapeHtml(cleanText), tone: "" };
 }
 
 function openBulkResultModal(results, svc) {
@@ -3117,12 +3150,15 @@ function openBulkResultModal(results, svc) {
       .map((r) => {
         const cls = r.ok ? "ok" : "err";
         const label = r.ok ? (r.statusText || "OK") : (r.error || "Failed");
-        const bodyHtml = r.reportText
-          ? `<div class="bulk-row-body">${escapeHtml(r.reportText)}</div>`
-          : !r.ok && r.error
-            ? `<div class="bulk-row-body" style="color:var(--orange)">${escapeHtml(r.error)}</div>`
-            : "";
-        return `<div class="bulk-result-row"><div class="bulk-row-head"><span class="bulk-id">${escapeHtml(r.id)}</span><span class="bulk-st ${cls}">${escapeHtml(label)}</span></div>${bodyHtml}</div>`;
+        const toneCls = !r.ok ? "tone-alert" : r.reportTone === "clear" ? "tone-clear" : r.reportTone === "alert" ? "tone-alert" : "";
+        const bodyHtml = r.reportHtml
+          ? `<div class="bulk-row-body">${r.reportHtml}</div>`
+          : r.reportText
+            ? `<div class="bulk-row-body">${escapeHtml(r.reportText)}</div>`
+            : !r.ok && r.error
+              ? `<div class="bulk-row-body" style="color:var(--red)">${escapeHtml(r.error)}</div>`
+              : "";
+        return `<div class="bulk-result-row ${toneCls}"><div class="bulk-row-head"><span class="bulk-id">${escapeHtml(r.id)}</span><span class="bulk-st ${cls}">${escapeHtml(label)}</span></div>${bodyHtml}</div>`;
       })
       .join("");
   }
@@ -3203,7 +3239,7 @@ async function runBulkCheck(svc, collected) {
         const ok = Boolean(resp && resp.status < 400 && apiResult.ok !== false && apiResult.success !== false);
         const orderId = apiResult.orderId || apiResult.order_id || apiResult.referenceid || apiResult.id || "";
         const rawReport = apiResult.rawReport || apiResult.result || apiResult.reply || "";
-        const reportText = ok ? formatBulkReportText(rawReport, svc.name, idVal) : "";
+        const reportPayload = ok ? buildBulkReportPayload(rawReport, svc.name, idVal) : { text: "", html: "", tone: "" };
         const orderStatus = apiResult.status || (rawReport ? "Completed" : "In Process");
         if (ok) {
           const chargedPrice =
@@ -3227,7 +3263,9 @@ async function runBulkCheck(svc, collected) {
         results[idx] = {
           id: idVal,
           ok,
-          reportText,
+          reportText: reportPayload.text,
+          reportHtml: reportPayload.html,
+          reportTone: reportPayload.tone,
           statusText: orderId ? `#${orderId}${rawReport ? "" : ` · ${orderStatus}`}` : orderStatus,
           error: !ok ? localizeServerMessage(apiResult.error || apiResult.message || "Failed") : "",
         };
