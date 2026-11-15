@@ -2944,7 +2944,7 @@ function paintHistory() {
       return `<div class="hist-item-wrap">
         <button class="list-card" data-hid="${escapeHtml(h.id)}" style="${isSavedTab ? "" : "padding-right:12px"}">
           <span class="ico brand-ico sm hist-ico ${tone}"><img class="brand-logo-img" src="${circularBrandSrc()}" ${BRAND_ONERROR} alt=""></span>
-          <span style="min-width:0"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(title)}</strong><small class="muted">${escapeHtml(subBits.join(" · "))}</small></span>
+          <span style="min-width:0"><small class="muted" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:600">${escapeHtml(subBits.join(" · "))}</small></span>
           ${badgeHtml}
         </button>
         ${isSavedTab ? `<button type="button" class="hist-del" data-del="${escapeHtml(h.id)}" aria-label="${escapeHtml(t("closeAria"))}">${ICONS.close}</button>` : ""}
