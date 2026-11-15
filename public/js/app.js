@@ -216,7 +216,7 @@ if (typeof window !== "undefined") window.__brandFallbackSrc = BRAND_FALLBACK_SV
 const BRAND_ONERROR = `onerror="this.onerror=null;if(window.__brandFallbackSrc)this.src=window.__brandFallbackSrc"`;
 
 function circularBrandSrc() {
-  return isDarkTheme() ? "/assets/logo-circle-dark.png" : "/assets/logo-circle-light.png";
+  return isDarkTheme() ? "./assets/logo-circle-dark.png" : "./assets/logo-circle-light.png";
 }
 
 function makeMark(size = 64) {
@@ -913,7 +913,7 @@ function notifyCompletedOrder(h) {
     try {
       const n = new Notification(`iUnlock Service · ${titleText}`, {
         body: `${h.service || t("svcGroupCheck")} (${h.identifier || ""})`,
-        icon: "/assets/icon-circle-192.png",
+        icon: "./assets/icon-circle-192.png",
         tag: `iunlock-order-${h.orderId || h.id}`,
       });
       n.onclick = () => {
@@ -3550,7 +3550,7 @@ async function applyDepositPaidConfirmation(data) {
     try {
       const n = new Notification(`iUnlock Service · ${titleText}`, {
         body: msgText,
-        icon: "/assets/icon-circle-192.png",
+        icon: "./assets/icon-circle-192.png",
         tag: `iunlock-deposit-${activeDepositOrder.invoice_id || activeDepositOrder.order_id || Date.now()}`,
       });
       n.onclick = () => {
@@ -4453,7 +4453,7 @@ async function boot() {
   $("photoBtn").innerHTML = `${ICONS.photo}<span>${escapeHtml(t("btnPhoto"))}</span>`;
 
   if ("serviceWorker" in navigator && !ApiClient.isNativeCapacitor()) {
-    navigator.serviceWorker.register("/sw.js").catch(() => null);
+    navigator.serviceWorker.register("./sw.js").catch(() => null);
   }
 
   particlePhone = createParticlePhone($("checkCanvas"));
