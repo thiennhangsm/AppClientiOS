@@ -584,7 +584,9 @@
     const clean = String(relPath || "").replace(/^\/+/, "");
     if (typeof window !== "undefined" && window.location && window.location.href) {
       try {
-        return new URL(clean, window.location.origin + "/").href;
+        const baseHref = window.location.href.split("#")[0].split("?")[0];
+        const dirHref = baseHref.endsWith("/") ? baseHref : baseHref.replace(/[^/]*$/, "");
+        return new URL(clean, dirHref).href;
       } catch (e) {
         try {
           return new URL(clean, window.location.href).href;
