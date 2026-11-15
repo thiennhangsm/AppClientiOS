@@ -1123,6 +1123,9 @@ html[data-theme="light"] .panel {
   background: var(--orange);
 }
 
+.kicker[hidden] {
+  display: none !important;
+}
 .input-mode-seg {
   display: inline-flex;
   align-items: center;
@@ -3688,7 +3691,10 @@ html[data-theme="light"] .row:hover {
     margin: 0 10px;
     padding: 10px;
   }
-  .input-mode-seg {
+  .kicker[hidden] {
+  display: none !important;
+}
+.input-mode-seg {
   display: inline-flex;
   align-items: center;
   gap: 3px;
