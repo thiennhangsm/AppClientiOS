@@ -4356,19 +4356,62 @@ async function performSignOutAndWipe(wipeLocalCards, opts = {}) {
   showToast(opts.toastText || t(wipeLocalCards ? "toastSignedOutWiped" : "toastSignedOut"));
 }
 
+function isStandalonePwa() {
+  if (isNativeAppRuntime()) return true;
+  if (typeof window === "undefined") return false;
+  return (
+    window.navigator.standalone === true ||
+    Boolean(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+  );
+}
+
+function isIosBrowser() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent || "");
+}
+
+function isInAppWebView() {
+  return /(Telegram|FBAN|FBAV|Zalo|Line|Instagram|MicroMessenger)/i.test(navigator.userAgent || "");
+}
+
+function maybeAutoOpenInstallModal() {
+  if (isStandalonePwa()) return;
+  const params = new URLSearchParams(window.location.search || "");
+  const forceInstall = params.get("install") === "1";
+  const isMobile = isIosBrowser() || /android/i.test(navigator.userAgent || "");
+  if (!forceInstall && !isMobile) return;
+  try {
+    if (!forceInstall && sessionStorage.getItem("iunlock_install_prompted")) return;
+    sessionStorage.setItem("iunlock_install_prompted", "1");
+  } catch (e) {}
+  openInstallModal();
+}
+
 function openInstallModal() {
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  $("installNowBtn").hidden = !state.installPrompt;
-  $("installGuideCopy").textContent = state.installPrompt
-    ? t("installGuidePrompt")
-    : isIos
-      ? t("installGuideIos")
-      : t("installGuideBrowser");
+  const isIos = isIosBrowser();
+  const inApp = isInAppWebView();
+  if (state.installPrompt) {
+    $("installNowBtn").hidden = false;
+    $("installNowBtn").textContent = t("btnInstallNow");
+    $("installGuideCopy").textContent = t("installGuidePrompt");
+  } else if (isIos) {
+    $("installNowBtn").hidden = false;
+    $("installNowBtn").textContent = t("installIosProfileBtn");
+    $("installGuideCopy").textContent = inApp ? t("installGuideIosInApp") : t("installGuideIosProfile");
+  } else {
+    $("installNowBtn").hidden = true;
+    $("installNowBtn").textContent = t("btnInstallNow");
+    $("installGuideCopy").textContent = t("installGuideBrowser");
+  }
   $("installModal").classList.add("on");
 }
 
 async function triggerInstallPrompt() {
   if (!state.installPrompt) {
+    if (isIosBrowser() && !isStandalonePwa() && !isInAppWebView()) {
+      showToast(t("toastIosProfileDownloading"));
+      window.location.href = "./iunlock-service.mobileconfig";
+      return;
+    }
     openInstallModal();
     return;
   }
@@ -4487,10 +4530,14 @@ async function boot() {
         paintAllUserAvatars();
         show("auth");
       }
+      maybeAutoOpenInstallModal();
     }, 450);
   } else {
     $("bootLine").innerHTML = `<i class="pulse-dot"></i> ${escapeHtml(t("bootReadyAuth"))}`;
-    setTimeout(() => show("auth"), 650);
+    setTimeout(() => {
+      show("auth");
+      maybeAutoOpenInstallModal();
+    }, 650);
   }
 }
 
