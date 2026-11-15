@@ -103,6 +103,8 @@ const state = {
   readNotifIds: [],
   tab: "live",
   histSearch: "",
+  inputMode: "single",
+  bulkIdentifiersText: "",
   theme: "dark",
   lang: "en",
   privacy: true,
@@ -1833,16 +1835,34 @@ async function handleFaceIdLogin() {
 }
 
 /* ---------------- Home Painting ---------------- */
-function setCheckButtonState({ svc, priceText, loading }) {
+function parseBulkIdentifiers(raw) {
+  const seen = new Set();
+  const out = [];
+  String(raw || "")
+    .split(/[\r\n,;\t\s]+/)
+    .forEach((part) => {
+      const clean = part.trim();
+      if (!clean) return;
+      const key = clean.toUpperCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(clean);
+    });
+  return out;
+}
+
+function setCheckButtonState({ svc, priceText, loading, labelOverride }) {
   const btn = $("checkBtn");
   if (!btn) return;
   const ico = $("checkBtnIco");
   const lbl = $("checkBtnLabel");
   const text = loading
     ? t("btnPlacingOrder")
-    : svc && svc.id
-      ? t("btnPlaceOrderPrice", { price: priceText })
-      : t("btnPlaceOrder");
+    : labelOverride
+      ? labelOverride
+      : svc && svc.id
+        ? t("btnPlaceOrderPrice", { price: priceText })
+        : t("btnPlaceOrder");
   if (ico && lbl) {
     ico.innerHTML = loading ? ICONS.spinner : ICONS.order;
     lbl.textContent = text;
@@ -1905,14 +1925,54 @@ function paintHome() {
     }
   }
 
+  const isBulk = collected.hasDeviceField && state.inputMode === "bulk";
+  const modeSeg = $("inputModeSeg");
+  if (modeSeg) modeSeg.hidden = !collected.hasDeviceField;
+  if ($("modeSingleBtn")) {
+    $("modeSingleBtn").textContent = t("modeSingle");
+    $("modeSingleBtn").classList.toggle("on", !isBulk);
+    $("modeSingleBtn").setAttribute("aria-selected", String(!isBulk));
+  }
+  if ($("modeBulkBtn")) {
+    $("modeBulkBtn").textContent = t("modeBulk");
+    $("modeBulkBtn").classList.toggle("on", isBulk);
+    $("modeBulkBtn").setAttribute("aria-selected", String(isBulk));
+  }
+  if ($("svcInputsWrap")) $("svcInputsWrap").hidden = isBulk;
+  if ($("bulkInputsWrap")) $("bulkInputsWrap").hidden = !isBulk;
+  if ($("bulkImeiInput")) {
+    $("bulkImeiInput").placeholder = t("bulkPlaceholder");
+    if ($("bulkImeiInput").value !== state.bulkIdentifiersText) {
+      $("bulkImeiInput").value = state.bulkIdentifiersText;
+    }
+  }
+  if ($("bulkPasteBtn")) $("bulkPasteBtn").textContent = t("bulkPaste");
+  if ($("bulkClearBtn")) $("bulkClearBtn").textContent = t("bulkClear");
+
   const mediaRow = $("mediaScanRow");
-  if (mediaRow) mediaRow.hidden = !collected.hasDeviceField;
+  if (mediaRow) mediaRow.hidden = !collected.hasDeviceField || isBulk;
+
+  const bulkItems = isBulk ? parseBulkIdentifiers(state.bulkIdentifiersText) : [];
+  const bulkTotalCost = isBulk ? bulkItems.length * Number(svc.price || 0) : svc.price;
+  if ($("bulkCountPill")) {
+    $("bulkCountPill").textContent = t("bulkCountSummary", {
+      count: bulkItems.length,
+      total: formatPrice(bulkTotalCost),
+    });
+  }
 
   const v = rawId();
   const analysis = v ? analyzeLocalizedIdentifier(v) : { valid: false, kind: "", luhnOk: false, formatHint: "" };
   const pill = $("readyPill");
   pill.classList.remove("on", "err");
-  if (svc.isRent && !collected.fields.length) {
+  if (isBulk) {
+    if (bulkItems.length > 0) {
+      pill.classList.add("on");
+      pill.innerHTML = `<i class="ready-dot"></i> ${escapeHtml(t("bulkReadyPill", { count: bulkItems.length }))}`;
+    } else {
+      pill.innerHTML = `<i class="ready-dot"></i> ${escapeHtml(t("pillStandby"))}`;
+    }
+  } else if (svc.isRent && !collected.fields.length) {
     pill.classList.add("on");
     pill.innerHTML = `<i class="ready-dot"></i> ${escapeHtml(t("pillReady"))}`;
   } else if (collected.hasDeviceField) {
@@ -1936,7 +1996,7 @@ function paintHome() {
   }
 
   const hint = $("idHint");
-  const showWarnHint = collected.hasDeviceField && v.length >= 14 && analysis.kind === "imei" && !analysis.luhnOk;
+  const showWarnHint = !isBulk && collected.hasDeviceField && v.length >= 14 && analysis.kind === "imei" && !analysis.luhnOk;
   hint.hidden = !showWarnHint;
   if (showWarnHint) {
     hint.textContent = analysis.error || t("idChecksumDigitErr");
@@ -1947,27 +2007,32 @@ function paintHome() {
     hint.classList.remove("ok", "warn");
   }
 
-  const insufficient = svc.id > 0 && svc.price > 0 && spendable + 0.00001 < svc.price;
+  const effectiveCost = isBulk ? bulkTotalCost : svc.price;
+  const effectivePriceText = formatPrice(effectiveCost);
+  const insufficient = svc.id > 0 && effectiveCost > 0 && spendable + 0.00001 < effectiveCost;
   const costEl = $("costNotice");
   costEl.className = "cost-notice";
   if (!svc.id) {
     costEl.textContent = t("tapRefreshSync");
   } else if (insufficient) {
     costEl.classList.add("warn");
-    costEl.innerHTML = `<span>${escapeHtml(t("costInsufficient", { price: priceText, bal: formatCredit(spendable) }))}</span>`;
+    costEl.innerHTML = `<span>${escapeHtml(t("costInsufficient", { price: effectivePriceText, bal: formatCredit(spendable) }))}</span>`;
   } else if (svc.free) {
     costEl.classList.add("free");
     costEl.innerHTML = `<span>${escapeHtml(svc.delivery || t("svcDeliveryInstant"))}</span><span>${escapeHtml(t("costFree"))}</span>`;
   } else {
-    const remain = Math.max(0, spendable - svc.price);
+    const remain = Math.max(0, spendable - effectiveCost);
     costEl.innerHTML = `<span>${escapeHtml(svc.delivery || t("svcDeliveryInstant"))}</span><span>${escapeHtml(t("costAfter", { remain: formatCredit(remain) }))}</span>`;
   }
 
-  const canRun = svc.id > 0 && collected.allFilled && !insufficient;
+  const canRun = svc.id > 0 && (isBulk ? bulkItems.length > 0 : collected.allFilled) && !insufficient;
   const btn = $("checkBtn");
   btn.classList.toggle("ready", canRun && !state.checkingBusy);
   btn.classList.toggle("standby", !canRun && !state.checkingBusy);
-  setCheckButtonState({ svc, priceText, loading: !!state.checkingBusy });
+  const btnOverride = isBulk && svc.id > 0 && bulkItems.length > 0
+    ? t("bulkPlaceOrders", { count: bulkItems.length, total: effectivePriceText })
+    : "";
+  setCheckButtonState({ svc, priceText, loading: !!state.checkingBusy, labelOverride: btnOverride });
 
   const totalCount = state.liveOrders.length || state.history.length;
   const badge = $("histFabBadge");
@@ -2998,6 +3063,141 @@ function paintSettings() {
 }
 
 /* ---------------- Check Execution (Live Price Guard + Credit Deduction) ---------------- */
+let lastBulkResults = [];
+
+function openBulkResultModal(results, svc) {
+  lastBulkResults = results;
+  const okCount = results.filter((r) => r.ok).length;
+  const failCount = results.length - okCount;
+  if ($("bulkModalKicker")) $("bulkModalKicker").innerHTML = `<b>◆</b> ${escapeHtml(t("bulkModalKicker"))}`;
+  if ($("bulkResultTitle")) $("bulkResultTitle").textContent = `${t("bulkResultTitle")} · ${svc.name || ""}`;
+  if ($("bulkResultStats")) {
+    $("bulkResultStats").textContent = t("bulkResultStats", {
+      ok: okCount,
+      fail: failCount,
+      total: results.length,
+    });
+  }
+  if ($("bulkCopyBtn")) $("bulkCopyBtn").textContent = t("bulkCopyBtn");
+  if ($("bulkViewOrdersBtn")) $("bulkViewOrdersBtn").textContent = t("bulkViewOrdersBtn");
+  const listEl = $("bulkResultList");
+  if (listEl) {
+    listEl.innerHTML = results
+      .map((r) => {
+        const cls = r.ok ? "ok" : "err";
+        const label = r.ok ? (r.statusText || "Submitted") : (r.error || "Failed");
+        return `<div class="bulk-result-row"><span class="bulk-id">${escapeHtml(r.id)}</span><span class="bulk-st ${cls}">${escapeHtml(label)}</span></div>`;
+      })
+      .join("");
+  }
+  if ($("bulkResultModal")) $("bulkResultModal").classList.add("on");
+}
+
+async function runBulkCheck(svc, collected) {
+  const items = parseBulkIdentifiers(state.bulkIdentifiersText);
+  if (!items.length) {
+    setBanner(t("bulkEmptyErr"));
+    return;
+  }
+  const totalCost = items.length * Number(svc.price || 0);
+  const spendable = spendableBalanceNum();
+  if (totalCost > 0 && spendable + 0.00001 < totalCost) {
+    setBanner(t("bannerInsufficient", { price: formatPrice(totalCost), bal: formatCredit(spendable) }));
+    return;
+  }
+
+  setBanner("");
+  state.checkingBusy = true;
+  setCheckButtonState({ svc, priceText: formatPrice(totalCost), loading: true });
+
+  $("checkId").textContent = `${items.length} IMEIs`;
+  if ($("checkServiceName")) $("checkServiceName").textContent = svc.name || "iUnlock Service";
+  if ($("checkPricePill")) $("checkPricePill").textContent = formatPrice(totalCost);
+  if ($("checkElapsed")) $("checkElapsed").textContent = "0.0s";
+  $("checkKind").textContent = t("checkingKind", { price: formatPrice(totalCost) });
+
+  const progFill = $("checkProgFill");
+  const progPct = $("checkPct");
+  const progLabel = $("checkProgLabel");
+  const startedAt = Date.now();
+  const elapsedTimer = setInterval(() => {
+    if ($("checkElapsed")) $("checkElapsed").textContent = `${((Date.now() - startedAt) / 1000).toFixed(1)}s`;
+  }, 120);
+
+  show("checking");
+
+  const results = new Array(items.length);
+  let doneCount = 0;
+  let cursor = 0;
+  const concurrency = Math.min(4, items.length);
+  const hasSubmitCustom = Object.keys(collected.customInputs || {}).length > 0;
+
+  const updateProg = () => {
+    const pct = Math.max(5, Math.min(98, Math.round((doneCount / items.length) * 100)));
+    if (progFill) progFill.style.width = `${pct}%`;
+    if (progPct) progPct.textContent = `${pct}%`;
+    if (progLabel) progLabel.textContent = t("bulkProgress", { done: doneCount, total: items.length });
+  };
+  updateProg();
+
+  async function worker() {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      const idVal = items[idx];
+      try {
+        const resp = await ApiClient.placeCheck(state.account.serverBase, {
+          identifier: idVal,
+          customInputs: hasSubmitCustom ? collected.customInputs : undefined,
+          qnt: collected.qnt || 0,
+          isRent: !!svc.isRent,
+          beforeBalance: userBalanceNum(),
+          serviceId: svc.id,
+          phpServiceCode: svc.phpServiceCode || svc.id,
+          dhruServiceId: svc.dhruServiceId || svc.id,
+          desktopServiceId: svc.desktopServiceId || svc.id,
+          apiSource: svc.apiSource || "",
+          username: (state.account.user && state.account.user.username) || "",
+          apiKey: effectivePhpKey(),
+          dhruKey: effectiveDhruKey(),
+          serviceName: svc.name,
+          servicePrice: svc.price,
+          token: state.account.token,
+        });
+        const ok = Boolean(resp && resp.status < 400 && resp.data && resp.data.success !== false);
+        const orderRef = resp && resp.data && (resp.data.order_id || resp.data.referenceid || resp.data.id || "");
+        results[idx] = {
+          id: idVal,
+          ok,
+          statusText: orderRef ? `#${orderRef}` : "OK",
+          error: !ok ? localizeServerMessage((resp && resp.data && (resp.data.message || resp.data.error)) || "Failed") : "",
+        };
+      } catch (err) {
+        results[idx] = {
+          id: idVal,
+          ok: false,
+          statusText: "",
+          error: localizeServerMessage((err && err.message) || "Network error"),
+        };
+      } finally {
+        doneCount++;
+        updateProg();
+      }
+    }
+  }
+
+  try {
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
+    await syncUserProfileAndServices({ force: true }).catch(() => false);
+    await syncOrders(true).catch(() => false);
+  } finally {
+    clearInterval(elapsedTimer);
+    state.checkingBusy = false;
+    show("home");
+    paintHome();
+    openBulkResultModal(results, svc);
+  }
+}
+
 async function runCheck() {
   if (state.checkingBusy) return;
   if (!state.account.token) {
@@ -3013,6 +3213,9 @@ async function runCheck() {
   }
 
   const collected = collectServiceInputs(svc);
+  if (collected.hasDeviceField && state.inputMode === "bulk") {
+    return runBulkCheck(svc, collected);
+  }
   if (!collected.allFilled || collected.firstError) {
     setBanner(collected.firstError || t("bannerCompleteInputs"));
     return;
@@ -4492,6 +4695,7 @@ async function boot() {
   setIcon("localToolClose", ICONS.close);
   setIcon("legalClose", ICONS.close);
   setIcon("installClose", ICONS.close);
+  setIcon("bulkResultClose", ICONS.close);
   $("camBtn").innerHTML = `${ICONS.camera}<span>${escapeHtml(t("btnCamera"))}</span>`;
   $("photoBtn").innerHTML = `${ICONS.photo}<span>${escapeHtml(t("btnPhoto"))}</span>`;
 
@@ -4761,6 +4965,65 @@ $("authInstallBtn").onclick = triggerInstallPrompt;
 $("installAppCard").onclick = openInstallModal;
 $("installClose").onclick = $("installOkBtn").onclick = () => $("installModal").classList.remove("on");
 $("installNowBtn").onclick = triggerInstallPrompt;
+
+if ($("modeSingleBtn")) {
+  $("modeSingleBtn").onclick = () => {
+    state.inputMode = "single";
+    paintHome();
+  };
+}
+if ($("modeBulkBtn")) {
+  $("modeBulkBtn").onclick = () => {
+    state.inputMode = "bulk";
+    paintHome();
+    if ($("bulkImeiInput")) $("bulkImeiInput").focus();
+  };
+}
+if ($("bulkImeiInput")) {
+  $("bulkImeiInput").addEventListener("input", (e) => {
+    state.bulkIdentifiersText = e.target.value;
+    paintHome();
+  });
+}
+if ($("bulkPasteBtn")) {
+  $("bulkPasteBtn").onclick = async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (txt) {
+        state.bulkIdentifiersText = state.bulkIdentifiersText
+          ? `${state.bulkIdentifiersText.replace(/\s+$/, "")}\n${txt.trim()}`
+          : txt.trim();
+        paintHome();
+      }
+    } catch (e) {
+      if ($("bulkImeiInput")) $("bulkImeiInput").focus();
+    }
+  };
+}
+if ($("bulkClearBtn")) {
+  $("bulkClearBtn").onclick = () => {
+    state.bulkIdentifiersText = "";
+    paintHome();
+  };
+}
+if ($("bulkResultClose")) {
+  $("bulkResultClose").onclick = () => $("bulkResultModal").classList.remove("on");
+}
+if ($("bulkCopyBtn")) {
+  $("bulkCopyBtn").onclick = async () => {
+    const text = lastBulkResults.map((r) => `${r.id}\t${r.ok ? r.statusText : r.error}`).join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(t("bulkCopiedToast"));
+    } catch (e) {}
+  };
+}
+if ($("bulkViewOrdersBtn")) {
+  $("bulkViewOrdersBtn").onclick = () => {
+    if ($("bulkResultModal")) $("bulkResultModal").classList.remove("on");
+    openHistory();
+  };
+}
 
 // Onboarding gestures
 let swipeStartY = 0;

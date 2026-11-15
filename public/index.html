@@ -199,10 +199,24 @@
       <div class="panel" id="homePanel">
         <div class="panel-head">
           <span class="kicker" id="homePanelKicker" style="letter-spacing:.11em"><b>◆</b> INPUT</span>
+          <div class="input-mode-seg" id="inputModeSeg" role="tablist" aria-label="Check Mode">
+            <button type="button" class="input-mode-btn on" id="modeSingleBtn" data-mode="single" role="tab" aria-selected="true">Single</button>
+            <button type="button" class="input-mode-btn" id="modeBulkBtn" data-mode="bulk" role="tab" aria-selected="false">Bulk Batch</button>
+          </div>
           <span class="ready" id="readyPill"><i class="ready-dot"></i> STANDBY</span>
         </div>
 
         <div id="svcInputsWrap" class="svc-inputs-wrap"></div>
+        <div id="bulkInputsWrap" class="bulk-inputs-wrap" hidden>
+          <textarea id="bulkImeiInput" class="bulk-imei-textarea" rows="5" spellcheck="false" autocomplete="off" placeholder="Paste 1 IMEI / Serial per line (supports >50 items)..."></textarea>
+          <div class="bulk-meta-row">
+            <span class="bulk-count-pill" id="bulkCountPill">0 IMEI · $0.00</span>
+            <div class="bulk-actions">
+              <button type="button" class="bulk-mini-btn" id="bulkPasteBtn">Paste</button>
+              <button type="button" class="bulk-mini-btn" id="bulkClearBtn">Clear</button>
+            </div>
+          </div>
+        </div>
         <div class="scan-candidates" id="scanCandidatesBar" hidden></div>
         <p class="id-hint" id="idHint" hidden></p>
 
@@ -589,6 +603,21 @@
       <h2 id="legalTitle" style="margin:6px 0">Privacy Policy</h2>
       <div id="legalBody" class="legal-box"></div>
       <button type="button" class="go ready" id="legalOkBtn" style="margin-top:12px">Close</button>
+    </div>
+  </div>
+
+  <!-- Bulk Batch Result Modal -->
+  <div class="modal-bg" id="bulkResultModal">
+    <div class="modal">
+      <div class="grab"></div>
+      <div class="sheet-head"><span class="kicker" id="bulkModalKicker"><b>◆</b> BULK BATCH</span><button type="button" class="icon-btn" id="bulkResultClose" aria-label="Close"></button></div>
+      <h2 id="bulkResultTitle" style="margin:6px 0 4px;font-size:19px">Bulk Batch Results</h2>
+      <p class="muted" id="bulkResultStats" style="margin:0 0 12px;font-size:12.5px"></p>
+      <div class="bulk-result-list" id="bulkResultList"></div>
+      <div class="split" style="margin-top:12px">
+        <button type="button" class="ghost" id="bulkCopyBtn">Copy Results</button>
+        <button type="button" class="go ready" id="bulkViewOrdersBtn" style="margin-top:0">View Orders</button>
+      </div>
     </div>
   </div>
 

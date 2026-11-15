@@ -1120,6 +1120,139 @@ html[data-theme="light"] .panel {
   background: var(--orange);
 }
 
+.input-mode-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+.input-mode-seg[hidden] {
+  display: none;
+}
+.input-mode-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  white-space: nowrap;
+}
+.input-mode-btn.on {
+  background: linear-gradient(135deg, rgba(255, 77, 141, 0.92), rgba(255, 138, 92, 0.92));
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(255, 77, 141, 0.28);
+}
+
+.bulk-inputs-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bulk-inputs-wrap[hidden] {
+  display: none;
+}
+.bulk-imei-textarea {
+  width: 100%;
+  min-height: 108px;
+  max-height: 220px;
+  resize: vertical;
+  background: var(--field);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 11px 13px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  outline: 0;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.bulk-imei-textarea:focus {
+  border-color: rgba(255, 118, 128, 0.62);
+  box-shadow: 0 0 0 3.5px rgba(255, 77, 141, 0.14), 0 4px 14px rgba(255, 77, 141, 0.1);
+}
+.bulk-imei-textarea::placeholder {
+  color: var(--faint);
+  font-family: inherit;
+  font-size: 12.5px;
+}
+.bulk-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bulk-count-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.bulk-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bulk-mini-btn {
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.bulk-mini-btn:hover {
+  border-color: rgba(255, 118, 128, 0.5);
+}
+
+.bulk-result-list {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+.bulk-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.bulk-result-row .bulk-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 650;
+  color: var(--text);
+}
+.bulk-result-row .bulk-st {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bulk-result-row .bulk-st.ok {
+  color: var(--green);
+}
+.bulk-result-row .bulk-st.err {
+  color: var(--orange);
+}
+
 .field {
   display: flex;
   align-items: center;
@@ -3552,7 +3685,140 @@ html[data-theme="light"] .row:hover {
     margin: 0 10px;
     padding: 10px;
   }
-  .field {
+  .input-mode-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+.input-mode-seg[hidden] {
+  display: none;
+}
+.input-mode-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  white-space: nowrap;
+}
+.input-mode-btn.on {
+  background: linear-gradient(135deg, rgba(255, 77, 141, 0.92), rgba(255, 138, 92, 0.92));
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(255, 77, 141, 0.28);
+}
+
+.bulk-inputs-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bulk-inputs-wrap[hidden] {
+  display: none;
+}
+.bulk-imei-textarea {
+  width: 100%;
+  min-height: 108px;
+  max-height: 220px;
+  resize: vertical;
+  background: var(--field);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 11px 13px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  outline: 0;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.bulk-imei-textarea:focus {
+  border-color: rgba(255, 118, 128, 0.62);
+  box-shadow: 0 0 0 3.5px rgba(255, 77, 141, 0.14), 0 4px 14px rgba(255, 77, 141, 0.1);
+}
+.bulk-imei-textarea::placeholder {
+  color: var(--faint);
+  font-family: inherit;
+  font-size: 12.5px;
+}
+.bulk-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bulk-count-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.bulk-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bulk-mini-btn {
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.bulk-mini-btn:hover {
+  border-color: rgba(255, 118, 128, 0.5);
+}
+
+.bulk-result-list {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+.bulk-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.bulk-result-row .bulk-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 650;
+  color: var(--text);
+}
+.bulk-result-row .bulk-st {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bulk-result-row .bulk-st.ok {
+  color: var(--green);
+}
+.bulk-result-row .bulk-st.err {
+  color: var(--orange);
+}
+
+.field {
     padding: 3px 5px 3px 10px;
   }
   .field input {
