@@ -6,6 +6,12 @@ const Scanner = window.IUnlockScanner;
 const Biometric = window.IUnlockBiometric;
 const { createParticlePhone, revealSummaryText, exportResultCardPng } = window.IUnlockEffects;
 
+window.__deferredInstallPrompt = window.__deferredInstallPrompt || null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  window.__deferredInstallPrompt = e;
+});
+
 const $ = (id) => document.getElementById(id);
 
 function isNativeAppRuntime() {
@@ -546,6 +552,7 @@ function applyTranslations() {
   setKicker("installKicker", t("installKicker"));
   setTxt("installSubBadge", t("installSubBadge"));
   setTxt("installNowBtn", t("btnInstallNow"));
+  setTxt("installProfileLink", t("installIosProfileBtn"));
   setTxt("installOkBtn", t("btnGotIt"));
 
   setTxt("infoTitle", t("infoTitle"));
@@ -1335,7 +1342,7 @@ function updateAuthButtonLabel() {
 let sessionPassForBio = "";
 
 function paintAuth() {
-  const canInstall = !isNativeAppRuntime() && !!state.installPrompt;
+  const canInstall = !isNativeAppRuntime() && !!getDeferredInstallPrompt();
   $("authInstallSep").hidden = !canInstall;
   $("authInstallBtn").hidden = !canInstall;
 
@@ -3000,7 +3007,7 @@ function paintSettings() {
   paintAllUserAvatars();
 
   if ($("installAppCard")) $("installAppCard").hidden = isNativeAppRuntime();
-  $("installCardSub").textContent = t(state.installPrompt ? "setInstantAppSubReady" : "setInstantAppSubDefault");
+  $("installCardSub").textContent = t(getDeferredInstallPrompt() ? "setInstantAppSubReady" : "setInstantAppSubDefault");
 
   if ($("setLangList") && I18n) {
     const langModes = [
@@ -4686,11 +4693,26 @@ function isStandalonePwa() {
 }
 
 function isIosBrowser() {
-  return /iphone|ipad|ipod/i.test(navigator.userAgent || "");
+  const ua = navigator.userAgent || "";
+  return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
 }
 
 function isInAppWebView() {
-  return /(Telegram|FBAN|FBAV|Zalo|Line|Instagram|MicroMessenger)/i.test(navigator.userAgent || "");
+  return /(Telegram|FBAN|FBAV|Zalo|Line|Instagram|MicroMessenger|BytedanceWebview|musical_ly)/i.test(navigator.userAgent || "");
+}
+
+function isIosThirdPartyBrowser() {
+  if (!isIosBrowser()) return false;
+  return /(CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo)/i.test(navigator.userAgent || "") || isInAppWebView();
+}
+
+function getDeferredInstallPrompt() {
+  return state.installPrompt || window.__deferredInstallPrompt || null;
+}
+
+function clearDeferredInstallPrompt() {
+  state.installPrompt = null;
+  window.__deferredInstallPrompt = null;
 }
 
 function maybeAutoOpenInstallModal() {
@@ -4708,43 +4730,66 @@ function maybeAutoOpenInstallModal() {
 
 function openInstallModal() {
   const isIos = isIosBrowser();
+  const thirdPartyIos = isIosThirdPartyBrowser();
   const inApp = isInAppWebView();
-  if (state.installPrompt) {
+  const promptEvent = getDeferredInstallPrompt();
+  const profileLink = $("installProfileLink");
+  if (promptEvent) {
     $("installNowBtn").hidden = false;
     $("installNowBtn").textContent = t("btnInstallNow");
+    if (profileLink) profileLink.hidden = true;
     $("installGuideCopy").textContent = t("installGuidePrompt");
   } else if (isIos) {
-    $("installNowBtn").hidden = false;
-    $("installNowBtn").textContent = t("installIosProfileBtn");
-    $("installGuideCopy").textContent = inApp ? t("installGuideIosInApp") : t("installGuideIosProfile");
+    $("installNowBtn").hidden = true;
+    if (thirdPartyIos) {
+      if (profileLink) profileLink.hidden = true;
+      $("installGuideCopy").textContent = t("installGuideIosInApp");
+    } else {
+      if (profileLink) {
+        profileLink.hidden = false;
+        profileLink.textContent = t("installIosProfileBtn");
+      }
+      $("installGuideCopy").textContent = t("installGuideIosProfile");
+    }
   } else {
     $("installNowBtn").hidden = true;
     $("installNowBtn").textContent = t("btnInstallNow");
-    $("installGuideCopy").textContent = t("installGuideBrowser");
+    if (profileLink) profileLink.hidden = true;
+    $("installGuideCopy").textContent = inApp ? t("installGuideAndroidInApp") : t("installGuideBrowser");
   }
   $("installModal").classList.add("on");
 }
 
 async function triggerInstallPrompt() {
-  if (!state.installPrompt) {
-    if (isIosBrowser() && !isStandalonePwa() && !isInAppWebView()) {
+  const promptEvent = getDeferredInstallPrompt();
+  if (!promptEvent) {
+    if (isIosBrowser() && !isStandalonePwa() && !isIosThirdPartyBrowser()) {
       showToast(t("toastIosProfileDownloading"));
-      window.location.href = "./iunlock-service.mobileconfig";
+      openInstallModal();
+      window.location.assign("./iunlock-service.mobileconfig");
       return;
     }
     openInstallModal();
     return;
   }
-  state.installPrompt.prompt();
-  const choice = await state.installPrompt.userChoice.catch(() => null);
-  if (choice && choice.outcome === "accepted") {
-    state.installPrompt = null;
-    $("installModal").classList.remove("on");
+  clearDeferredInstallPrompt();
+  try {
+    await promptEvent.prompt();
+    const choice = await promptEvent.userChoice.catch(() => null);
     paintAuth();
     paintHome();
     paintSettings();
-    showToast(t("toastInstalling"));
+    if (choice && choice.outcome === "accepted") {
+      $("installModal").classList.remove("on");
+      showToast(t("toastInstalling"));
+      return;
+    }
+  } catch (err) {
+    paintAuth();
+    paintHome();
+    paintSettings();
   }
+  openInstallModal();
 }
 
 /* ---------------- Boot & Events ---------------- */
@@ -4817,7 +4862,15 @@ async function boot() {
   $("photoBtn").innerHTML = `${ICONS.photo}<span>${escapeHtml(t("btnPhoto"))}</span>`;
 
   if ("serviceWorker" in navigator && !ApiClient.isNativeCapacitor()) {
-    navigator.serviceWorker.register("./sw.js").catch(() => null);
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then((reg) => {
+        if (reg && typeof reg.update === "function") reg.update().catch(() => null);
+      })
+      .catch(() => null);
+  }
+  if (window.__deferredInstallPrompt && !state.installPrompt) {
+    state.installPrompt = window.__deferredInstallPrompt;
   }
 
   particlePhone = createParticlePhone($("checkCanvas"));
@@ -4884,10 +4937,21 @@ function startBackgroundSyncLoop() {
 /* ---------------- DOM Listeners ---------------- */
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
+  window.__deferredInstallPrompt = e;
   state.installPrompt = e;
   paintAuth();
   paintHome();
   paintSettings();
+  if ($("installModal") && $("installModal").classList.contains("on")) openInstallModal();
+});
+
+window.addEventListener("appinstalled", () => {
+  clearDeferredInstallPrompt();
+  if ($("installModal")) $("installModal").classList.remove("on");
+  paintAuth();
+  paintHome();
+  paintSettings();
+  showToast(t("toastInstalling"));
 });
 
 function toggleAppTheme() {

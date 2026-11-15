@@ -1,4 +1,4 @@
-const CACHE_NAME = "iunlock-service-v21";
+const CACHE_NAME = "iunlock-service-v24";
 const OFFLINE_ASSETS = [
   "./",
   "./index.html",
@@ -47,11 +47,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   const url = new URL(req.url);
-  if (url.pathname.startsWith("/api/")) {
-    event.respondWith(fetch(req));
+  if (url.pathname.endsWith(".mobileconfig") || url.pathname.includes("/api/")) {
     return;
   }
-  if (url.pathname.startsWith("/vendor/") || url.pathname.startsWith("/assets/")) {
+  if (url.pathname.includes("/vendor/") || url.pathname.includes("/assets/")) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>
