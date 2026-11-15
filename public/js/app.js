@@ -34,6 +34,19 @@ function filterServicesForAppStore(services) {
   return isNativeAppRuntime() ? list.filter(isAppStoreSafeService) : list;
 }
 
+function applyNativeAppBranding() {
+  if (!isNativeAppRuntime()) return;
+  document.title = "iUT Device Check";
+  const wordmarkHtml = `iUT <span class="brand-accent">Device Check</span>`;
+  document.querySelectorAll(".splash-title, #auth h1, .home-brand-title, .drawer-brand-txt strong, #privacy h2").forEach((el) => {
+    el.innerHTML = wordmarkHtml;
+  });
+  if ($("splashKicker")) $("splashKicker").innerHTML = "<b>◆</b> DEVICE INSPECTOR · COMPANION";
+  document.querySelectorAll(".drawer-ver, .src").forEach((el) => {
+    el.textContent = "iUT Device Check";
+  });
+}
+
 async function shareOrDownloadBlob({ blob, fileName, title, text, toastKey } = {}) {
   if (!blob) return false;
   const safeName = fileName || "iunlock-export.dat";
@@ -4836,6 +4849,7 @@ async function triggerInstallPrompt() {
 /* ---------------- Boot & Events ---------------- */
 async function boot() {
   document.documentElement.classList.toggle("native-app", isNativeAppRuntime());
+  applyNativeAppBranding();
   if ($("depositBtn")) $("depositBtn").hidden = isNativeAppRuntime();
   document.querySelectorAll("#splashMark, #authMark, #homeMark, #checkMark, #lockMark, #drawerMark").forEach((el) => {
     el.innerHTML = makeMark(el.id === "authMark" ? 112 : el.id === "checkMark" ? 54 : el.id === "drawerMark" ? 38 : 68);
