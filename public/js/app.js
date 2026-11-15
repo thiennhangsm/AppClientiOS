@@ -4714,9 +4714,8 @@ function openInstallModal() {
     $("installNowBtn").textContent = t("btnInstallNow");
     $("installGuideCopy").textContent = t("installGuidePrompt");
   } else if (isIos) {
-    $("installNowBtn").hidden = false;
-    $("installNowBtn").textContent = t("installIosProfileBtn");
-    $("installGuideCopy").textContent = inApp ? t("installGuideIosInApp") : t("installGuideIosProfile");
+    $("installNowBtn").hidden = true;
+    $("installGuideCopy").textContent = inApp ? t("installGuideIosInApp") : t("installGuideIos");
   } else {
     $("installNowBtn").hidden = true;
     $("installNowBtn").textContent = t("btnInstallNow");
@@ -4727,11 +4726,6 @@ function openInstallModal() {
 
 async function triggerInstallPrompt() {
   if (!state.installPrompt) {
-    if (isIosBrowser() && !isStandalonePwa() && !isInAppWebView()) {
-      showToast(t("toastIosProfileDownloading"));
-      window.location.href = "./iunlock-service.mobileconfig";
-      return;
-    }
     openInstallModal();
     return;
   }
